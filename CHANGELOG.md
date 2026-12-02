@@ -1,5 +1,44 @@
 # Changelog
 
+## state-ref 3.3.2
+
+### Changed
+
+- Optimize core read/write and proxy creation hot paths without changing public
+  APIs or subscription semantics:
+  - Replace `.reduce()` closures in `Lens.get` and `Lens.copyOnWrite` with
+    indexed loops, and call `copyOnWrite` directly from proxy setters to avoid
+    per-write currying closures.
+  - Guard `.value` reads before `ownNode()` and `collector()` so callbackless
+    reads do not materialize leaf `PathNode`s (`DC-14`), group symbol trap
+    checks behind `typeof prop === 'symbol'`, defer `getNextValue` closure
+    creation until first path registration, and defer `runableRenewList`,
+    `errors`, and leaf `pending` allocations.
+  - Share a single module-level `PROXY_HANDLER`, one `ProxyContext` per
+    subscription tree, and a monomorphic `ProxyTarget` with lazily allocated
+    child proxy maps (~71% lower leaf proxy heap and ~3x faster proxy
+    creation). Set target `[Symbol.toStringTag]` eagerly only in development
+    builds while keeping `NAVI`, `Symbol.toStringTag` trap, and `NODE_INSPECT`
+    in all builds.
+- Add an internal `DEFERRED_CONNECT` seam on core `watch` functions so
+  render-tracked connectors can record initial-render reads locally and attach
+  them in a single pass on commit without leaving SSR subscriptions or leaf
+  nodes behind.
+
+## @stateref/connect-react 19.1.2
+
+### Changed
+
+- Use `state-ref`'s internal `DEFERRED_CONNECT` seam for `createStore` and
+  `createStoreManualSync` watches so components complete clean mounts in a
+  single render instead of two (`DC-PERF-03`), without allocating an
+  `AbortController` or a second proxy tree. Preserves SSR zero-subscription,
+  `<StrictMode>` remounts, concurrent no-tearing, `trackDeps`, and `batch()`.
+- Views without `DEFERRED_CONNECT` (`createComputed`, `combineWatch`,
+  `draft.watch`, `@stateref/sync` views, custom `ViewWatch` wrappers, or older
+  `state-ref` versions) automatically fall back to the existing
+  `useSyncExternalStore` path. Peer ranges are unchanged (`state-ref ^3.1.0`).
+
 ## state-ref 3.3.1
 
 ### Fixed
