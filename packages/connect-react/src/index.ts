@@ -15,55 +15,115 @@ export type ViewWatch<R> = (
  * subscription bumps whenever the store says something this component read
  * has changed.
  *
- * What the component reads is decided by state-ref, not by a selector: every
- * `.value` read through a subscribed ref adds that path to the subscription
- * (`collector.ts`). So render must read through the ref `subscribe` made.
- * Before the first commit there is no such ref - render reads through a live
- * ref that registers nothing, and `subscribe` bumps the counter so React
- * renders once more, this time through the subscribed ref, which is how the
- * paths get collected. That is one extra render per mount (DC-CN-03).
+ * Core `watch` functions expose `DEFERRED_CONNECT` (`DC-PERF-03`): render reads
+ * through a single ref that records accessed paths locally without mutating the
+ * store, and `subscribe` attaches them in one pass so a clean mount completes
+ * in a single render. Wrappers without `DEFERRED_CONNECT` (`createComputed`,
+ * `combineWatch`, `@stateref/sync` views, custom `ViewWatch`, or older
+ * `state-ref`) fall back to `createLink` (`DC-CN-03`), which renders through a
+ * live ref first and forces one post-subscribe render to collect paths.
  *
  * Until `subscribe` runs, the counter cannot move, so it cannot tell React
  * about a write that lands between a concurrent mount render and its commit -
  * React would commit that frame with some components on the old value and
- * some on the new. So before the subscription the snapshot is the root value
- * of the live ref instead. Every write copies the path up to a new root, so
- * its identity changes on any write and stays put otherwise, which is what
- * React's pre-commit consistency check compares. It is coarse - any path
- * counts - but only for the short window before `subscribe`. A view whose
- * root has no `.value` reads `undefined` there and keeps the old behavior.
+ * some on the new. So before the subscription the snapshot is the store root
+ * instead. Every write copies the path up to a new root, so its identity
+ * changes on any write and stays put otherwise, which is what React's
+ * pre-commit consistency check compares. It is coarse - any path counts - but
+ * only for the short window before `subscribe`. A view whose root has no
+ * `.value` reads `undefined` there and keeps the old behavior.
  *
- * `<StrictMode>` subscribes, unsubscribes and subscribes again. Each
- * `subscribe` makes a new subscription with its own AbortSignal, so the
- * simulated unmount ends the first one for good and the remount starts clean
- * (F-R1). A render React throws away may still read through the current ref
- * and add paths to it; that can only widen the subscription, never lose one.
+ * `<StrictMode>` subscribes, unsubscribes and subscribes again (F-R1). Both
+ * paths tear down the first subscription on simulated unmount and start a fresh
+ * one on remount. A render React throws away may still read through the current
+ * ref and add paths to it; that can only widen the subscription, never lose
+ * one.
  */
+const DEFERRED_CONNECT = Symbol.for('state-ref.deferred-connect');
+
+type DeferredConnection<R> = {
+  ref: R;
+  getRoot: () => unknown;
+  attach: (onChange: () => void) => { changed: boolean; detach: () => void };
+};
+
+type DeferredWatch<R> = ViewWatch<R> & {
+  [DEFERRED_CONNECT]?: () => DeferredConnection<R>;
+};
+
 type Link<R> = {
   ref: R | null;
   live: R;
-  version: number;
   subscribe: (onChange: () => void) => () => void;
   getSnapshot: () => unknown;
 };
 
+/**
+ * Single-render mount path for core `watch` functions that expose
+ * `DEFERRED_CONNECT` (`DC-PERF-03`).
+ *
+ * Render reads through a single ref that records accessed paths without
+ * touching `storeRenderList`. On commit, `subscribe()` attaches the recorded
+ * paths in one pass and only triggers a re-render if a read path moved in the
+ * render->subscribe window. Before `subscribe()`, `getSnapshot()` still returns
+ * the store root so concurrent mount tearing is caught identically to the
+ * fallback path.
+ */
+function createDeferredLink<R>(connect: () => DeferredConnection<R>): Link<R> {
+  const conn = connect();
+  let attached = false;
+  let version = 0;
+  let snapshot: unknown = conn.getRoot();
+  const bump = () => {
+    let next = ++version;
+    if (Object.is(next, snapshot)) next = ++version;
+    snapshot = next;
+  };
+  return {
+    ref: conn.ref,
+    live: conn.ref,
+    subscribe: onChange => {
+      const { changed, detach } = conn.attach(() => {
+        bump();
+        onChange();
+      });
+      attached = true;
+      if (changed) {
+        bump();
+        onChange();
+      }
+      return () => {
+        attached = false;
+        detach();
+      };
+    },
+    getSnapshot: () => (attached ? snapshot : (snapshot = conn.getRoot())),
+  };
+}
+
+/**
+ * Fallback link (`DC-CN-03`) for `ViewWatch` wrappers that do not expose
+ * `DEFERRED_CONNECT`. Renders through a live ref first, then subscribes with an
+ * `AbortController` and bumps the counter once so React collects paths through
+ * the subscribed ref.
+ */
 function createLink<R>(watch: ViewWatch<R>): Link<R> {
+  let version = 0;
   const link: Link<R> = {
     ref: null,
     live: watch(),
-    version: 0,
     subscribe: onChange => {
       const controller = new AbortController();
       const renew: Renew<R> = (_, isFirst) => {
         if (!isFirst) {
-          link.version += 1;
+          version += 1;
           onChange();
         }
         return controller.signal;
       };
       link.ref = watch(renew);
       // Render once more through the subscribed ref so it collects paths.
-      link.version += 1;
+      version += 1;
       onChange();
       return () => {
         controller.abort();
@@ -71,14 +131,17 @@ function createLink<R>(watch: ViewWatch<R>): Link<R> {
       };
     },
     getSnapshot: () =>
-      link.ref ? link.version : (link.live as { value?: unknown }).value,
+      link.ref ? version : (link.live as { value?: unknown }).value,
   };
   return link;
 }
 
 function connectWatch<R>(watch: ViewWatch<R>) {
   return (): R => {
-    const [link] = useState(() => createLink(watch));
+    const [link] = useState(() => {
+      const deferred = (watch as DeferredWatch<R>)[DEFERRED_CONNECT];
+      return deferred ? createDeferredLink(deferred) : createLink(watch);
+    });
     // The server snapshot is the same function: a server render never
     // subscribes, so it reads the root through a ref that registers nothing.
     useSyncExternalStore(link.subscribe, link.getSnapshot, link.getSnapshot);

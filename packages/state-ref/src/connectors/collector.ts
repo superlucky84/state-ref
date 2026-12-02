@@ -17,12 +17,17 @@ import { diagnosticDependencies } from '@/internal/devtools';
  */
 const endedRuns = new WeakSet<object>();
 
-/** Marks a run as ended. Nothing it reads afterwards may resubscribe it. */
-export function endRun(run: Run) {
-  if (run) {
-    endedRuns.add(run);
+const ensureSubs = (
+  storeRenderList: StoreRenderList<any>,
+  run: Run
+): RenderListSub<any> => {
+  let subList = storeRenderList.get(run);
+  if (!subList) {
+    subList = new Map<PathNode, RunInfo<unknown>>();
+    storeRenderList.set(run, subList);
   }
-}
+  return subList;
+};
 
 /**
  * The subscription to store starts the moment the user of stateRef fetches the reference as a “.value”.
@@ -30,21 +35,18 @@ export function endRun(run: Run) {
  */
 export function collector(
   value: unknown,
-  getNextValue: () => unknown,
   pathNode: PathNode,
-  run: Run,
-  storeRenderList: StoreRenderList<any>
+  target: {
+    x: { v: object; r: Run; s: StoreRenderList<any> };
+    l: { get: (root: any) => unknown };
+  }
 ) {
-  if (!run || endedRuns.has(run)) {
+  const { v, r, s } = target.x;
+  if (!r || endedRuns.has(r)) {
     return;
   }
 
-  let subList = storeRenderList.get(run);
-
-  if (!subList) {
-    subList = new Map<PathNode, RunInfo<unknown>>();
-    storeRenderList.set(run, subList);
-  }
+  const subList = ensureSubs(s, r);
 
   /**
    * Reading the same path twice in one callback is one subscription. The node's
@@ -54,9 +56,9 @@ export function collector(
     return;
   }
 
-  subList.set(pathNode, { value, getNextValue });
-  (pathNode.subs ??= new Set()).add(run);
-  if (__STATE_REF_DEVTOOLS__) diagnosticDependencies(storeRenderList, run);
+  subList.set(pathNode, { value, getNextValue: () => target.l.get(v) });
+  (pathNode.subs || (pathNode.subs = new Set())).add(r);
+  if (__STATE_REF_DEVTOOLS__) diagnosticDependencies(s, r);
 }
 
 /**
@@ -66,18 +68,27 @@ export function collector(
  * This is what makes a conditional read stop waking a subscriber: a callback
  * that took the `else` branch this time should no longer be woken by the paths
  * the `if` branch used to read. Without it a subscription only ever grows.
+ *
+ * When `end` is true, also marks the run as ended so nothing it reads
+ * afterwards may resubscribe it (`CI-30`).
  */
 export function forgetDeps(
   storeRenderList: StoreRenderList<any>,
-  run: Run
+  run: Run,
+  end?: boolean
 ): RenderListSub<any> | undefined {
   const previous = storeRenderList.get(run);
 
   if (previous) {
-    previous.forEach((_, pathNode) => pathNode.subs?.delete(run));
+    previous.forEach(
+      (_, pathNode) => pathNode.subs && pathNode.subs.delete(run)
+    );
     storeRenderList.delete(run);
-    if (__STATE_REF_DEVTOOLS__) diagnosticDependencies(storeRenderList, run);
+    if (__STATE_REF_DEVTOOLS__ && !end)
+      diagnosticDependencies(storeRenderList, run);
   }
+
+  if (end && run) endedRuns.add(run);
 
   return previous;
 }
@@ -100,17 +111,12 @@ export function restoreDeps(
     return;
   }
 
-  let subList = storeRenderList.get(run);
-
-  if (!subList) {
-    subList = new Map();
-    storeRenderList.set(run, subList);
-  }
+  const subList = ensureSubs(storeRenderList, run);
 
   previous.forEach((info, pathNode) => {
-    if (!subList!.has(pathNode)) {
-      subList!.set(pathNode, info);
-      (pathNode.subs ??= new Set()).add(run);
+    if (!subList.has(pathNode)) {
+      subList.set(pathNode, info);
+      (pathNode.subs || (pathNode.subs = new Set())).add(run);
     }
   });
   if (__STATE_REF_DEVTOOLS__) diagnosticDependencies(storeRenderList, run);

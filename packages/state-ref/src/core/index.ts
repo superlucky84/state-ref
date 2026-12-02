@@ -1,7 +1,10 @@
-import { makeReference } from '@/core/ref';
-import { runner } from '@/connectors/runner';
+import { createRef, makeTrackRun } from '@/core/ref';
+import { makeProxy, collectTarget } from '@/proxy';
+import type { ProxyContext, ProxyTarget } from '@/proxy';
+import { runner, removeRun } from '@/connectors/runner';
 import { createPathRoot } from '@/path';
-import { installDiagnostics } from '@/internal/devtools';
+import { DEFERRED_CONNECT } from '@/internal/ref-connection-key';
+import { installDiagnostics, diagnosticRun } from '@/internal/devtools';
 
 import type {
   CreateStoreOption,
@@ -34,19 +37,17 @@ export function createStore<V>(
   originalValue: V,
   userCreateOption?: CreateStoreOption
 ) {
-  const { watch } = create(originalValue, {
-    ...(userCreateOption || {}),
+  return create(originalValue, {
+    ...userCreateOption,
     autoSync: true,
-  });
-
-  return watch;
+  }).watch;
 }
 export function createStoreManualSync<V>(
   originalValue: V,
   userCreateOption?: CreateStoreOption
 ): ManualSyncStore<V> {
   return create(originalValue, {
-    ...(userCreateOption || {}),
+    ...userCreateOption,
     autoSync: false,
   });
 }
@@ -70,10 +71,12 @@ export function create<V>(
   const storeRenderList: StoreRenderList<any> = new Map();
   const pathRoot = createPathRoot();
   const cacheMap = new WeakMap<Renew<StateRefStore<V>>, StateRefStore<V>>();
-  const autoSync = userCreateOption?.autoSync ?? true;
-  const trackDeps = userCreateOption?.trackDeps ?? false;
+  const {
+    autoSync = true,
+    trackDeps = false,
+    onWrite,
+  } = userCreateOption || {};
   const rootValue: StoreType<V> = { root: originalValue };
-  const onWrite = userCreateOption?.onWrite;
 
   const watch = (
     renew?: Renew<StateRefStore<V>>,
@@ -84,8 +87,7 @@ export function create<V>(
      * caller explicitly changes it. An unrelated option such as
      * `{ cache: false }` must not make a manual-sync store writable.
      */
-    const cache = userOption?.cache ?? true;
-    const editable = userOption?.editable ?? autoSync;
+    const { cache = true, editable = autoSync } = userOption || {};
 
     /**
      * Caching
@@ -97,19 +99,80 @@ export function create<V>(
     /**
      * Make the value a stateRef.
      */
-    return makeReference({
-      renew,
-      rootValue,
+    return createRef(
       storeRenderList,
-      cacheMap,
+      pathRoot,
+      rootValue,
       autoSync,
-      cache,
       editable,
       trackDeps,
-      onWrite,
-      pathRoot,
-    });
+      cacheMap,
+      cache,
+      renew,
+      onWrite
+    );
   };
+
+  /**
+   * Internal seam for connectors that must defer subscription until post-commit
+   * (`DC-PERF-03`). Reads before `attach()` record into `recorded` without
+   * mutating `storeRenderList` or materializing leaf `PathNode`s (SSR-safe),
+   * then `attach()` registers them in one pass and reports whether any moved.
+   */
+  Object.defineProperty(watch, DEFERRED_CONNECT, {
+    value: () => {
+      const ctx: ProxyContext = {
+        s: storeRenderList,
+        r: null,
+        a: autoSync,
+        e: autoSync,
+        v: rootValue,
+        w: onWrite,
+        d: new Map<ProxyTarget, unknown>(),
+      };
+      const ref = makeProxy<StoreType<V>, StateRefStore<StoreType<V>>>(
+        ctx,
+        pathRoot
+      ).root;
+
+      return {
+        ref,
+        getRoot: () => rootValue.root,
+        attach(onChange: () => void) {
+          const run = trackDeps
+            ? makeTrackRun(storeRenderList, onChange, ctx)
+            : () => {
+                onChange();
+              };
+          const detach = () => {
+            if (ctx.r === run) ctx.r = null;
+            removeRun(storeRenderList, run);
+          };
+
+          ctx.r = run;
+          if (__STATE_REF_DEVTOOLS__)
+            diagnosticRun(storeRenderList, undefined, run, true);
+
+          let changed = false;
+          try {
+            ctx.d!.forEach((rendered, target) => {
+              const latest = target.l.get(rootValue);
+              if (!Object.is(rendered, latest)) {
+                changed = true;
+                ctx.d!.set(target, latest);
+              }
+              collectTarget(target, latest);
+            });
+          } catch (error) {
+            detach();
+            throw error;
+          }
+
+          return { changed, detach };
+        },
+      };
+    },
+  });
 
   if (__STATE_REF_DEVTOOLS__)
     installDiagnostics(watch, rootValue, storeRenderList);

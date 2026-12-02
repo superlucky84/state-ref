@@ -53,7 +53,7 @@ export function createPathRoot(): PathNode {
  * anything else from getting in; there is no runtime normalisation to pay for.
  */
 export function childOf(node: PathNode, segment: string | symbol): PathNode {
-  const children = (node.children ??= new Map());
+  const children = node.children || (node.children = new Map());
   let child = children.get(segment);
 
   if (!child) {
@@ -118,18 +118,18 @@ function visitSiblings(
   self: PathNode | undefined,
   visit: (node: PathNode) => void
 ) {
-  if (typeof segment !== 'string') {
+  if (typeof segment !== 'string' || !parent.children) {
     return;
   }
 
   if (segment === LENGTH) {
-    parent.children?.forEach(sibling => {
+    for (const sibling of parent.children.values()) {
       if (sibling !== self) {
         visit(sibling);
       }
-    });
-  } else if (INDEX.test(segment)) {
-    const length = parent.children?.get(LENGTH);
+    }
+  } else if (segment >= '0' && segment < ':' && INDEX.test(segment)) {
+    const length = parent.children.get(LENGTH);
 
     if (length) {
       visit(length);
@@ -160,7 +160,8 @@ export function forEachAffected(
   segment: string | symbol | null | undefined,
   visit: (node: PathNode) => void
 ) {
-  const node = segment == null ? parent : parent.children?.get(segment);
+  const node =
+    segment == null ? parent : parent.children && parent.children.get(segment);
 
   if (!node) {
     visitAncestors(parent, visit);
@@ -175,11 +176,16 @@ export function forEachAffected(
     visitSiblings(node.parent, node.segment, node, visit);
   }
 
-  const pending: PathNode[] = node.children ? [...node.children.values()] : [];
-  while (pending.length > 0) {
-    const current = pending.pop()!;
-    visit(current);
-    current.children?.forEach(child => pending.push(child));
+  if (node.children) {
+    const pending = [...node.children.values()];
+    for (let current; (current = pending.pop()); ) {
+      visit(current);
+      if (current.children) {
+        for (const child of current.children.values()) {
+          pending.push(child);
+        }
+      }
+    }
   }
 }
 
