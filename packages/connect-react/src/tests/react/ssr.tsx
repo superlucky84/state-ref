@@ -53,6 +53,22 @@ if (import.meta.vitest) {
       expect(renews - before).toBe(0);
     });
 
+    it('renders unwrapped createStore via DEFERRED_CONNECT on server without leaking subscriptions', () => {
+      const watch = createStore<Counter>({ n: 12 });
+      const writer = watch();
+      const useStore = connectReact(watch);
+      function View() {
+        const store = useStore();
+        return <div>{store.n.value}</div>;
+      }
+
+      expect(renderToString(<View />)).toBe('<div>12</div>');
+      for (let index = 0; index < 10; index += 1) renderToString(<View />);
+
+      writer.n.value = 13;
+      expect(renderToString(<View />)).toBe('<div>13</div>');
+    });
+
     it('renders a readonly view without subscribing either', async () => {
       const client = createSyncClient({ ssr: true });
       const view = client.query<Counter, number>({

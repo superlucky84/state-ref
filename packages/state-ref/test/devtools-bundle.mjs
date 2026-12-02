@@ -153,8 +153,8 @@ if (process.argv[2] === 'development') {
     });
     const gzip = gzipSync(output.outputFiles[0].contents, { level: 9 }).length;
     console.log(`${name}: ${gzip} B gzip (bundled dependencies included)`);
-    if (name === 'state-ref.mjs') assert.ok(gzip <= 3800);
-    if (name === 'state-ref.development.mjs') assert.ok(gzip <= 6500);
+    if (name === 'state-ref.mjs') assert.ok(gzip <= 4100);
+    if (name === 'state-ref.development.mjs') assert.ok(gzip <= 7000);
   }
   const consumer = mkdtempSync(join(tmpdir(), 'stateref-vite-devtools-'));
   const previousEnv = process.env.NODE_ENV;

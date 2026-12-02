@@ -15,7 +15,7 @@
  * a consumer would and gzips that.
  *
  * Usage:  pnpm build:core && node packages/state-ref/bench/bundle-size.mjs
- * Env:    CAP (default 3800, bytes gzipped)
+ * Env:    CAP (default 4100, bytes gzipped)
  *
  * The cap was 3,200 through Phase 6.5. Phase 7 raised it to 3,400 to pay for
  * the two defects it found - the teardown that came back (`CI-24`) and the
@@ -33,6 +33,12 @@
  * read capture inside the computed helper leaves ordinary store reads/writes
  * untouched. The measured increase is about 0.22 kB gzip on Node 20.3.0;
  * the cap becomes 3,800 B for this functionality (docs/server-sync/PHASE8_4.md).
+ *
+ * docs/perf-optimization (`DC-PERF-04`, resolved 2026-12-01) raises the cap to
+ * 4,100 B to accommodate the shared `ProxyTarget`/`ProxyContext` handler
+ * (-71% proxy heap, 3.1x faster proxy creation) and the `DEFERRED_CONNECT`
+ * core seam that removes mount-time double renders in render-tracked
+ * connectors (`@stateref/connect-react`).
  *
  * The gzipped figure depends on the Node that runs this: the same bytes
  * measure 3,347 B on the pinned Node 20.3.0 and 3,320 B on Node 22.13.0,
@@ -52,7 +58,7 @@ import { createRequire } from 'node:module';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const entry = resolve(here, '../dist/state-ref.mjs');
-const cap = Number(process.env.CAP ?? 3800);
+const cap = Number(process.env.CAP ?? 4100);
 
 if (!existsSync(entry)) {
   console.error('dist/state-ref.mjs is missing - run `pnpm build:core` first.');
