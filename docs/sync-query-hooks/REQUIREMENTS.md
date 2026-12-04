@@ -111,7 +111,7 @@
 - **N-QH-02** React Suspense 연동, `useSuspenseQuery`류.
 - **N-QH-03** 무한 query(`infiniteQuery`)의 훅. 고정 key query로 계약을 확정한 뒤 별도로 다룬다.
 - **N-QH-04** mutation 훅.
-- **N-QH-05** TanStack의 `QueryClientProvider` 같은 context 주입. 필요하면 나중에 더한다.
+- **N-QH-05** TanStack의 `QueryClientProvider` 같은 context 주입. 필요하면 나중에 더한다. (2026-12-03 후속 확장 설계: [client-context REQUIREMENTS](./client-context/REQUIREMENTS.md))
 - **N-QH-06** viewport 기준 활성화. 마운트·언마운트가 기준이다.
 - **N-QH-07** Svelte runes(`@stateref/connect-svelte/runes`) 진입점(U-QH-10). runes 커넥터에는 읽기 전용 View 변형이 없고(`runes.ts:46-75`의 `select`는 쓰기 가능한 ref를 돌려줘야 한다), C-QH-01 때문에 고칠 수 없다. store API의 `$store`는 Svelte 5에서도 동작한다.
 - **N-QH-08** 첫 렌더에서 `fetchStatus: 'fetching'`을 미리 표시하는 것(TanStack의 optimistic result, U-QH-09).

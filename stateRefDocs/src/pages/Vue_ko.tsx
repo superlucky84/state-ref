@@ -264,23 +264,39 @@ const done = useTodo(store => store.done);
       <h2>컴포넌트 조회</h2>
 
       <p>
-        컴포넌트 코드의 서버 데이터에는 <code>setup</code>에서{' '}
+        컴포넌트 코드의 서버 데이터에는 앱 시작 시{' '}
+        <code>app.use(SyncClientPlugin, {'{ client }'})</code>로 등록하고(또는
+        부모 <code>setup</code>에서 <code>provideSyncClient(client)</code> 호출)
+        컴포넌트의 <code>setup</code>에서{' '}
         <code>@stateref/connect-vue/sync</code>의 <code>useSyncQuery</code>를
         부릅니다. 컴포넌트는 자기 스코프 동안 조회를 소유합니다. 처음 선택할 때
         불러오고, props의 key를 따라가며, 같은 key를 보는 다른 컴포넌트와 진행
-        중인 READ를 공유하고, 그중 마지막이 언마운트된 뒤 해제됩니다.
+        중인 READ를 공유하고, 그중 마지막이 언마운트된 뒤 해제됩니다. 주입된
+        client가 직접 필요하면 <code>useSyncClient()</code>를 호출하고,
+        컨텍스트를 덮어쓰거나 단독 <code>effectScope</code>에서 쓰려면{' '}
+        <code>useSyncQuery(client, options)</code>처럼 명시적으로 넘깁니다.
       </p>
+
+      <CodeBlock
+        language="typescript"
+        code={`// main.ts
+import { createApp } from 'vue';
+import { SyncClientPlugin } from '@stateref/connect-vue/sync';
+import { client } from './client'; // createSyncClient(), 앱당 하나
+import App from './App.vue';
+
+createApp(App).use(SyncClientPlugin, { client }).mount('#app');`}
+      />
 
       <CodeBlock
         language="vue"
         code={`<script setup lang="ts">
 import { useSyncQuery } from '@stateref/connect-vue/sync';
-import { client } from './client'; // createSyncClient(), 앱당 하나
 import { readShip } from './api'; // (id, signal) => Promise<Ship>
 
 const props = defineProps<{ id: number }>();
 
-const [ship, q] = useSyncQuery(client, () => {
+const [ship, q] = useSyncQuery(() => {
   const id = props.id;
   return {
     queryKey: ['ship', id],
@@ -350,6 +366,15 @@ const rename = (event: Event) => {
           <code>.value</code>를 읽으세요.
         </li>
         <li>
+          <code>provideSyncClient(client)</code>나{' '}
+          <code>app.use(SyncClientPlugin, {'{ client }'})</code> 없이{' '}
+          <code>useSyncQuery(options)</code>나 <code>useSyncClient()</code>를
+          부르면 빠진 프로바이더를 안내하는 오류를 던집니다.{' '}
+          <code>useSyncQuery(client, options)</code>처럼 명시하면 컨텍스트보다
+          우선하며, 단독 <code>effectScope</code> 안에서도 Vue의{' '}
+          <code>inject()</code> 경고 없이 동작합니다.
+        </li>
+        <li>
           스코프가 끝나면 매크로태스크 하나 뒤에 조회가 해제되므로, 라우트
           교체가 READ를 취소하거나 반복하지 않습니다.{' '}
           <code>&lt;KeepAlive&gt;</code>로 비활성화된 컴포넌트는 캐시에서
@@ -357,7 +382,9 @@ const rename = (event: Event) => {
         </li>
         <li>
           서버에서 선택은 구독하지도, 붙지도, READ하지도 않고 읽기만 합니다.
-          요청마다 만든 <code>createSyncClient({'{ ssr: true }'})</code>를
+          요청마다 만든 <code>createSyncClient({'{ ssr: true }'})</code>를 그
+          요청의 앱 인스턴스에{' '}
+          <code>app.use(SyncClientPlugin, {'{ client }'})</code>로 등록하고
           컴포넌트가 렌더되기 전에 채우고(예: <code>setup</code>에서{' '}
           <code>onServerPrefetch(() =&gt; client.prefetch(options))</code>){' '}
           <code>client.dehydrate()</code>를 보낸 뒤, 브라우저 client에서 마운트

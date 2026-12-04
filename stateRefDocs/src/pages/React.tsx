@@ -130,21 +130,37 @@ const useTodo = connectReact(watch);
       <h2>Component Queries</h2>
 
       <p>
-        For server data in component code, use <code>useSyncQuery</code> from{' '}
-        <code>@stateref/connect-react/sync</code>. The component owns the query
-        while it is mounted: it loads after commit, follows the key in its
-        props, shares a READ in flight with other components showing the same
-        key, and is released after the last of them unmounts.
+        For server data in component code, wrap the app (or a subtree) in{' '}
+        <code>&lt;SyncClientProvider client={'{client}'}&gt;</code> and call{' '}
+        <code>useSyncQuery</code> from <code>@stateref/connect-react/sync</code>
+        . The component owns the query while it is mounted: it loads after
+        commit, follows the key in its props, shares a READ in flight with other
+        components showing the same key, and is released after the last of them
+        unmounts. Call <code>useSyncClient()</code> when a component needs the
+        provided client directly, or pass{' '}
+        <code>useSyncQuery(client, options)</code> to override context or skip
+        the provider.
       </p>
 
       <CodeBlock
         language="tsx"
-        code={`import { useSyncQuery } from '@stateref/connect-react/sync';
+        code={`import {
+  SyncClientProvider,
+  useSyncQuery,
+} from '@stateref/connect-react/sync';
 import { client } from './client'; // createSyncClient(), one per app
 import { readShip } from './api'; // (id, signal) => Promise<Ship>
 
+export function App() {
+  return (
+    <SyncClientProvider client={client}>
+      <ShipPanel id={1} />
+    </SyncClientProvider>
+  );
+}
+
 export function ShipPanel({ id }: { id: number }) {
-  const [ship, q] = useSyncQuery(client, {
+  const [ship, q] = useSyncQuery({
     queryKey: ['ship', id],
     queryFn: ({ signal }) => readShip(id, signal),
     staleTime: 30_000,
@@ -216,12 +232,17 @@ export function ShipPanel({ id }: { id: number }) {
           released while hidden.
         </li>
         <li>
-          The client is fixed for the component&apos;s life; passing another one
-          throws <code>This query observer is bound to another client.</code>
+          The client is fixed for the component&apos;s life (whether from{' '}
+          <code>SyncClientProvider</code> or passed explicitly); changing it
+          throws <code>This query observer is bound to another client.</code>{' '}
+          Calling <code>useSyncQuery(options)</code> or{' '}
+          <code>useSyncClient()</code> outside a <code>SyncClientProvider</code>{' '}
+          throws an error naming the missing provider.
         </li>
         <li>
           On the server the hook never attaches or READs. Render with a
-          per-request <code>createSyncClient({'{ ssr: true }'})</code> filled by{' '}
+          per-request <code>createSyncClient({'{ ssr: true }'})</code> passed to{' '}
+          <code>SyncClientProvider</code>, filled by{' '}
           <code>await client.prefetch(options)</code>, send{' '}
           <code>client.dehydrate()</code>, and call{' '}
           <code>client.hydrate(snapshot)</code> on the browser client before{' '}

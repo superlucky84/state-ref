@@ -23,6 +23,16 @@ export const SyncQuery = mount(() => {
         loads if stale and shares a READ already in flight for its key. The key
         follows the options, and unmount releases the handle.
       </p>
+      <p>
+        Provide one <code>SyncClient</code> at the app root (or a subtree) so
+        components can call <code>useSyncQuery(options)</code> /{' '}
+        <code>createSyncQuery(options)</code> without threading{' '}
+        <code>client</code> through every component. To override the context
+        client — or use a hook without a provider — pass{' '}
+        <code>(client, options)</code> explicitly. Read the active client
+        directly with <code>useSyncClient()</code> (or{' '}
+        <code>getSyncClient()</code> in Svelte).
+      </p>
       <p>The examples share a client and an options helper.</p>
       <CodeBlock
         language="typescript"
@@ -41,18 +51,32 @@ export const accountOptions = (id: number): ObserveOptions<Account> => ({
 
       <h3>React and Preact</h3>
       <p>
-        Pass a plain options object on every render; reading props in it is
-        fine. Read leaves with <code>.value</code>: the component re-renders
-        only for the paths it read. See the <a href="#/guide/react">React</a>{' '}
-        and <a href="#/guide/preact">Preact</a> guides.
+        Wrap the app in{' '}
+        <code>&lt;SyncClientProvider client={'{client}'}&gt;</code> and pass a
+        plain options object on every render; reading props in it is fine. Read
+        leaves with <code>.value</code>: the component re-renders only for the
+        paths it read. Call <code>useSyncClient()</code> to access the provided
+        client directly. See the <a href="#/guide/react">React</a> and{' '}
+        <a href="#/guide/preact">Preact</a> guides.
       </p>
       <CodeBlock
         language="tsx"
-        code={`import { useSyncQuery } from '@stateref/connect-react/sync';
-// Preact: import { useSyncQuery } from '@stateref/connect-preact/sync';
+        code={`import {
+  SyncClientProvider,
+  useSyncQuery,
+} from '@stateref/connect-react/sync';
+// Preact: import from '@stateref/connect-preact/sync';
+
+function App() {
+  return (
+    <SyncClientProvider client={client}>
+      <AccountCard id={1} />
+    </SyncClientProvider>
+  );
+}
 
 function AccountCard({ id }: { id: number }) {
-  const [account, q] = useSyncQuery(client, accountOptions(id));
+  const [account, q] = useSyncQuery(accountOptions(id));
   if (account.status.value === 'pending') return <p>Loading…</p>;
   return (
     <p>
@@ -65,18 +89,24 @@ function AccountCard({ id }: { id: number }) {
 
       <h3>Vue</h3>
       <p>
-        Pass a getter to follow props or refs. A plain object is fixed for the
-        component&apos;s life, and refs inside it are not unwrapped: read{' '}
-        <code>.value</code> inside a getter. <code>account(select)</code>{' '}
-        returns a readonly Vue ref. See the <a href="#/guide/vue">Vue guide</a>.
+        Register <code>app.use(SyncClientPlugin, {'{ client }'})</code> at the
+        app root (or call <code>provideSyncClient(client)</code> inside a
+        parent&apos;s <code>setup</code> for a subtree scope). Pass a getter to
+        follow props or refs. A plain object is fixed for the component&apos;s
+        life, and refs inside it are not unwrapped: read <code>.value</code>{' '}
+        inside a getter. <code>account(select)</code> returns a readonly Vue
+        ref, and <code>useSyncClient()</code> reads the provided client. See the{' '}
+        <a href="#/guide/vue">Vue guide</a>.
       </p>
       <CodeBlock
         language="vue"
         code={`<script setup lang="ts">
+// main.ts: app.use(SyncClientPlugin, { client });
+// or in a parent setup(): provideSyncClient(client);
 import { useSyncQuery } from '@stateref/connect-vue/sync';
 
 const props = defineProps<{ id: number }>();
-const [account, q] = useSyncQuery(client, () => accountOptions(props.id));
+const [account, q] = useSyncQuery(() => accountOptions(props.id));
 const status = account(ref => ref.status.value); // Readonly<Ref<...>>
 const name = account(ref => ref.data.name.value);
 </script>
@@ -89,17 +119,31 @@ const name = account(ref => ref.data.name.value);
 
       <h3>Solid</h3>
       <p>
-        Pass an accessor to follow props or signals; a plain object is fixed.{' '}
-        <code>account(select)</code> returns an <code>Accessor</code>. See the{' '}
+        Wrap the app in{' '}
+        <code>&lt;SyncClientProvider client={'{client}'}&gt;</code> and pass an
+        accessor to follow props or signals; a plain object is fixed.{' '}
+        <code>account(select)</code> returns an <code>Accessor</code>, and{' '}
+        <code>useSyncClient()</code> reads the provided client. See the{' '}
         <a href="#/guide/solid">Solid guide</a>.
       </p>
       <CodeBlock
         language="tsx"
         code={`import { Show } from 'solid-js';
-import { createSyncQuery } from '@stateref/connect-solid/sync';
+import {
+  SyncClientProvider,
+  createSyncQuery,
+} from '@stateref/connect-solid/sync';
+
+function App() {
+  return (
+    <SyncClientProvider client={client}>
+      <AccountCard id={1} />
+    </SyncClientProvider>
+  );
+}
 
 function AccountCard(props: { id: number }) {
-  const [account, q] = createSyncQuery(client, () => accountOptions(props.id));
+  const [account, q] = createSyncQuery(() => accountOptions(props.id));
   const status = account(ref => ref.status.value); // Accessor<...>
   const name = account(ref => ref.data.name.value);
   return (
@@ -115,15 +159,18 @@ function AccountCard(props: { id: number }) {
       <h3>Svelte</h3>
       <p>
         Queries use the store API (Svelte 4 and 5); there is no runes entry for
-        them. Call <code>createSyncQuery</code> and its selections during
-        component initialization. Options are a plain object (fixed) or a{' '}
-        <code>Readable</code> options store; a plain getter is not tracked.{' '}
-        <code>account(select)</code> returns a <code>Readable</code>. See the{' '}
-        <a href="#/guide/svelte">Svelte guide</a>.
+        them. Call <code>setSyncClient(client)</code> in a root or layout
+        component during initialization, and call <code>createSyncQuery</code>{' '}
+        and its selections during child component initialization. Options are a
+        plain object (fixed) or a <code>Readable</code> options store; a plain
+        getter is not tracked. <code>account(select)</code> returns a{' '}
+        <code>Readable</code>, and <code>getSyncClient()</code> reads the
+        provided client. See the <a href="#/guide/svelte">Svelte guide</a>.
       </p>
       <CodeBlock
         language="html"
         code={`<script lang="ts">
+  // In root/layout component: setSyncClient(client);
   import { writable } from 'svelte/store';
   import { createSyncQuery } from '@stateref/connect-svelte/sync';
 
@@ -131,7 +178,7 @@ function AccountCard(props: { id: number }) {
   const options = writable(accountOptions(id));
   $: options.set(accountOptions(id));
 
-  const [account, q] = createSyncQuery(client, options);
+  const [account, q] = createSyncQuery(options);
   const status = account(ref => ref.status.value); // Readable<...>
   const name = account(ref => ref.data.name.value);
 </script>
@@ -145,25 +192,36 @@ function AccountCard(props: { id: number }) {
 
       <h3>Lithent</h3>
       <p>
-        Create it once in the mounter; a props getter follows props, and a plain
-        object is fixed. Read <code>account.data.name.value</code> in render.
-        Saved child refs also follow the current key. The{' '}
+        Wrap the app in <code>SyncClientProvider</code> in the browser (or{' '}
+        <code>withSyncClient(client, () =&gt; ...)</code> for synchronous SSR{' '}
+        <code>renderToString</code>), and call <code>createSyncQuery</code> once
+        in the mounter. A props getter follows props, and a plain object is
+        fixed. Read <code>account.data.name.value</code> in render; saved child
+        refs also follow the current key. <code>useSyncClient()</code> returns
+        an accessor <code>() =&gt; SyncClient</code>. The{' '}
         <a href="#/guide/lithent">Lithent guide</a> also covers editing,
         mutation links, SSR and the optional concurrent core.
       </p>
       <CodeBlock
         language="typescript"
         code={`import { h, mount } from 'lithent';
-import { createSyncQuery } from '@stateref/connect-lithent/sync';
+import {
+  SyncClientProvider,
+  createSyncQuery,
+} from '@stateref/connect-lithent/sync';
 
 export const AccountCard = mount<{ id: number }>((_renew, props) => {
-  const [account, q] = createSyncQuery(client, () => accountOptions(props.id));
+  const [account, q] = createSyncQuery(() => accountOptions(props.id));
   return () =>
     account.status.value === 'pending'
       ? h('p', {}, 'Loading…')
       : h('p', {}, account.data.name.value ?? '',
           h('button', { onClick: () => q.invalidate() }, 'Reload'));
-});`}
+});
+
+export const App = mount(() => () =>
+  h(SyncClientProvider, { client }, h(AccountCard, { id: 1 }))
+);`}
       />
 
       <h3>The display and q</h3>
@@ -209,8 +267,8 @@ export const AccountCard = mount<{ id: number }>((_renew, props) => {
           <strong>Key changes.</strong> A new key shows from the first render
           (its cached data, or pending). Set{' '}
           <code>placeholderData: keepPreviousData</code> (import from{' '}
-          <code>@stateref/sync</code>) to retain the previous list while loading.
-          It remains pending with <code>loaded: false</code> and{' '}
+          <code>@stateref/sync</code>) to retain the previous list while
+          loading. It remains pending with <code>loaded: false</code> and{' '}
           <code>isPlaceholder: true</code>; use{' '}
           <code>status === &apos;pending&apos; &amp;&amp; !isPlaceholder</code>{' '}
           for a full loading screen. The new key&apos;s cache wins, and a late
@@ -241,10 +299,16 @@ export const AccountCard = mount<{ id: number }>((_renew, props) => {
           <code>equals</code>.
         </li>
         <li>
-          <strong>One client.</strong> The client is fixed for the
-          component&apos;s lifetime. React and Preact throw{' '}
-          <code>This query observer is bound to another client.</code> when it
-          changes; the other entries keep the first one. Remount to switch.
+          <strong>One client and context.</strong> The client is fixed for the
+          component&apos;s lifetime, whether supplied through context or
+          explicitly as the first argument. React and Preact throw{' '}
+          <code>This query observer is bound to another client.</code> when the
+          resolved client changes; the other entries keep the first one. Remount
+          to switch. Nested providers override the client for their subtree, and
+          passing <code>(client, options)</code> always overrides context.
+          Calling the 1-argument form or <code>useSyncClient()</code> /{' '}
+          <code>getSyncClient()</code> without a provider throws a clear error
+          naming the missing provider API.
         </li>
         <li>
           <strong>Release.</strong> When the last subscriber ends, the handle is
@@ -264,9 +328,12 @@ export const AccountCard = mount<{ id: number }>((_renew, props) => {
         </li>
         <li>
           <strong>Server rendering.</strong> Create{' '}
-          <code>{'createSyncClient({ ssr: true })'}</code> per request. The
-          entries never attach or READ on it, so fill the cache before rendering
-          (<code>await client.prefetch(options)</code> or{' '}
+          <code>{'createSyncClient({ ssr: true })'}</code> per request and pass
+          it to that request&apos;s provider (in Lithent SSR{' '}
+          <code>renderToString</code>, wrap the render in{' '}
+          <code>withSyncClient(client, () =&gt; ...)</code>). The entries never
+          attach or READ on it, so fill the cache before rendering (
+          <code>await client.prefetch(options)</code> or{' '}
           <code>client.ensure</code>), send <code>client.dehydrate()</code>, and
           call <code>client.hydrate(snapshot)</code> on the browser client
           before rendering. Svelte&apos;s store API subscribes during a server
@@ -274,7 +341,11 @@ export const AccountCard = mount<{ id: number }>((_renew, props) => {
           <a href="#/guide/sync-persistence">Persistence and SSR</a>.
         </li>
         <li>
-          <strong>Shared bundles.</strong> Bundles that share one client through{' '}
+          <strong>Shared bundles.</strong> Context keys are shared across
+          separately built copies of the same connector via{' '}
+          <code>Symbol.for</code> when they share one framework runtime
+          instance, so a host provider reaches a separately bundled widget.
+          Bundles that share one client through{' '}
           <a href="#/guide/shared">state-ref/shared</a> must ship the same{' '}
           <code>@stateref/sync</code>, 0.3 or later. A client from an older one
           has no <code>observe()</code>, and the entry throws{' '}

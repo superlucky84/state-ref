@@ -9,7 +9,7 @@ import {
   Counter,
   counterStore,
 } from './lithent-examples/lithentStoreExample.js';
-import { AccountDetail } from './lithent-examples/lithentQueryExample.js';
+import { App } from './lithent-examples/lithentQueryExample.js';
 import { accountSave } from './lithent-examples/lithentSaveExample.js';
 import { renderAccount } from './lithent-examples/lithentSsrExample.js';
 
@@ -46,7 +46,7 @@ await tick();
 assert.equal(host.querySelector('button').textContent, '1');
 assert.equal(counterStore().count.value, 1);
 stopCounter();
-const stop = render(h(AccountDetail, { id: 1 }), host);
+const stop = render(h(App, { id: 1 }), host);
 await tick();
 assert.equal(host.querySelector('p').textContent, 'loaded');
 assert.equal(requests.length, 1);

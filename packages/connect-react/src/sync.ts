@@ -1,4 +1,12 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import {
+  createContext,
+  createElement,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+import type { Context, ReactElement, ReactNode } from 'react';
 import type {
   ObserveOptions,
   QueryDisplayRef,
@@ -9,12 +17,77 @@ import type {
 import { connectReactView } from './index';
 
 const subscribeToNothing = () => () => {};
+const CONTEXT_REGISTRY_KEY = Symbol.for(
+  '@stateref/connect-react/sync-client-context'
+);
+const MISSING_CLIENT_MESSAGE =
+  'No SyncClient found in context. Wrap your app in <SyncClientProvider client={client}> or pass a client to useSyncQuery(client, options).';
+
+function getSyncClientContext(): Context<SyncClient | null> {
+  const globalStore = globalThis as Record<PropertyKey, unknown>;
+  let registry = globalStore[CONTEXT_REGISTRY_KEY] as
+    | WeakMap<object, Context<SyncClient | null>>
+    | undefined;
+  if (!registry) {
+    registry = new WeakMap();
+    globalStore[CONTEXT_REGISTRY_KEY] = registry;
+  }
+  let ctx = registry.get(createContext);
+  if (!ctx) {
+    ctx = createContext<SyncClient | null>(null);
+    registry.set(createContext, ctx);
+  }
+  return ctx;
+}
+
+const SyncClientContext = getSyncClientContext();
+
+export type SyncClientProviderProps = Readonly<{
+  client: SyncClient;
+  children?: ReactNode;
+}>;
+
+/** Provide a SyncClient to descendant components in this tree. */
+export function SyncClientProvider({
+  client,
+  children,
+}: SyncClientProviderProps): ReactElement {
+  return createElement(SyncClientContext.Provider, { value: client }, children);
+}
+
+/** Read the nearest SyncClient provided by SyncClientProvider. */
+export function useSyncClient(): SyncClient {
+  const client = useContext(SyncClientContext);
+  if (!client) {
+    throw new Error(MISSING_CLIENT_MESSAGE);
+  }
+  return client;
+}
 
 /** Observe a query for this component's lifetime; leaf values use `.value`. */
 export function useSyncQuery<T, S = T>(
+  options: ObserveOptions<T, S>
+): readonly [QueryDisplayRef<QueryDisplayState<S>>, QueryObserverControls<T>];
+export function useSyncQuery<T, S = T>(
   client: SyncClient,
   options: ObserveOptions<T, S>
+): readonly [QueryDisplayRef<QueryDisplayState<S>>, QueryObserverControls<T>];
+export function useSyncQuery<T, S = T>(
+  clientOrOptions: SyncClient | ObserveOptions<T, S>,
+  maybeOptions?: ObserveOptions<T, S>
 ): readonly [QueryDisplayRef<QueryDisplayState<S>>, QueryObserverControls<T>] {
+  const contextClient = useContext(SyncClientContext);
+  const hasExplicitClient = arguments.length >= 2;
+  const client = hasExplicitClient
+    ? (clientOrOptions as SyncClient)
+    : contextClient;
+  const options = (
+    hasExplicitClient ? maybeOptions : clientOrOptions
+  ) as ObserveOptions<T, S>;
+  if (!client) {
+    throw new Error(MISSING_CLIENT_MESSAGE);
+  }
+
   const [link] = useState(() => {
     if (typeof client.observe !== 'function') {
       throw new Error(

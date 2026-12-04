@@ -89,16 +89,30 @@ For server data in component code, use `createSyncQuery` from the ESM-only `@sta
 npm install state-ref @stateref/sync @stateref/connect-svelte
 ```
 
-It uses the store API (Svelte 4 and 5); there is no runes entry for sync queries. Call `createSyncQuery` and its selections during component initialization. The component owns the query for its lifetime: it loads when first selected, follows the key in its options store and releases on destroy.
+It uses the store API (Svelte 4 and 5); there is no runes entry for sync queries. Call `setSyncClient(client)` once in a root layout/component, then call `createSyncQuery(options)` and `getSyncClient()` during child component initialization without passing `client` around. You can also pass an explicit client (`createSyncQuery(otherClient, options)`) to override context or omit `setSyncClient`.
 
 ```svelte
+<!-- App.svelte (root layout) -->
+<script lang="ts">
+  import { createSyncClient } from '@stateref/sync';
+  import { setSyncClient } from '@stateref/connect-svelte/sync';
+  import AccountCard from './AccountCard.svelte';
+
+  setSyncClient(createSyncClient()); // one per browser app (or per SSR request)
+</script>
+
+<AccountCard id={1} />
+```
+
+```svelte
+<!-- AccountCard.svelte -->
 <script lang="ts">
   import { writable } from 'svelte/store';
-  import { createSyncQuery } from '@stateref/connect-svelte/sync';
-  import { client } from './client'; // createSyncClient(), one per browser app
+  import { createSyncQuery, getSyncClient } from '@stateref/connect-svelte/sync';
 
   type Account = { name: string; city: string };
   export let id: number;
+  const client = getSyncClient(); // for mutations or manual cache calls
 
   const optionsFor = (id: number) => ({
     queryKey: ['account', id],
@@ -109,7 +123,7 @@ It uses the store API (Svelte 4 and 5); there is no runes entry for sync queries
   const options = writable(optionsFor(id));
   $: options.set(optionsFor(id));
 
-  const [account, q] = createSyncQuery(client, options);
+  const [account, q] = createSyncQuery(options);
   const status = account(ref => ref.status.value); // Readable<...>
   const name = account(ref => ref.data.name.value);
 
@@ -125,6 +139,7 @@ It uses the store API (Svelte 4 and 5); there is no runes entry for sync queries
 {:else}
   <input value={$name ?? ''} on:input={rename} />
   <button on:click={() => q.refetch().catch(() => {})}>Refresh</button>
+  <button on:click={() => client.invalidate(['account', id])}>Mark stale</button>
 {/if}
 ```
 
@@ -142,7 +157,7 @@ How it behaves:
 - Use `$status === 'pending'` for loading UI; the first `fetchStatus` is the cache as it is (`'idle'` before the READ starts).
 - When retaining previews, select `const isPlaceholder = account(ref => ref.isPlaceholder.value)` and use `$status === 'pending' && !$isPlaceholder` for a full loading screen.
 - Dependent query: `queryKey: ['user', id ?? null], enabled: id != null`. A key holding `undefined` or a state-ref ref shows `status: 'error'` with `errorSource: 'source'` instead of throwing. `enabled: false` shows idle and owns nothing.
-- **Server rendering needs `createSyncClient({ ssr: true })`, one per request.** The store API subscribes during a server render too, so with a plain client the render would open the query and start a READ. An `ssr: true` client never attaches or READs: fill it before rendering (`await client.prefetch(options)`), send `client.dehydrate()`, and call `client.hydrate(snapshot)` on the browser client before hydrating.
+- **Server rendering needs `createSyncClient({ ssr: true })`, one per request.** The store API subscribes during a server render too, so with a plain client the render would open the query and start a READ. An `ssr: true` client never attaches or READs: fill it before rendering (`await client.prefetch(options)`), pass it to `setSyncClient(client)` in the root component, send `client.dehydrate()`, and call `client.hydrate(snapshot)` on the browser client before hydrating.
 
 More on queries, mutations and SSR: the [sync README](https://github.com/superlucky84/state-ref/blob/main/packages/sync/README.md).
 

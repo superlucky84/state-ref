@@ -147,21 +147,36 @@ const useTodo = connectPreact(watch);
       <h2>컴포넌트 조회</h2>
 
       <p>
-        컴포넌트 코드의 서버 데이터에는{' '}
+        컴포넌트 코드의 서버 데이터에는 앱(또는 하위 트리)을{' '}
+        <code>&lt;SyncClientProvider client={'{client}'}&gt;</code>로 감싸고{' '}
         <code>@stateref/connect-preact/sync</code>의 <code>useSyncQuery</code>를
         씁니다. 컴포넌트는 마운트된 동안 조회를 소유합니다. 커밋 뒤 불러오고,
         props의 key를 따라가며, 같은 key를 보는 다른 컴포넌트와 진행 중인 READ를
-        공유하고, 그중 마지막이 언마운트된 뒤 해제됩니다.
+        공유하고, 그중 마지막이 언마운트된 뒤 해제됩니다. 주입된 client가 직접
+        필요하면 <code>useSyncClient()</code>를 호출하고, 컨텍스트를 덮어쓰거나
+        프로바이더 없이 쓰려면 <code>useSyncQuery(client, options)</code>처럼
+        명시적으로 넘깁니다.
       </p>
 
       <CodeBlock
         language="tsx"
-        code={`import { useSyncQuery } from '@stateref/connect-preact/sync';
+        code={`import {
+  SyncClientProvider,
+  useSyncQuery,
+} from '@stateref/connect-preact/sync';
 import { client } from './client'; // createSyncClient(), 앱당 하나
 import { readShip } from './api'; // (id, signal) => Promise<Ship>
 
+export function App() {
+  return (
+    <SyncClientProvider client={client}>
+      <ShipPanel id={1} />
+    </SyncClientProvider>
+  );
+}
+
 export function ShipPanel({ id }: { id: number }) {
-  const [ship, q] = useSyncQuery(client, {
+  const [ship, q] = useSyncQuery({
     queryKey: ['ship', id],
     queryFn: ({ signal }) => readShip(id, signal),
     staleTime: 30_000,
@@ -232,13 +247,17 @@ export function ShipPanel({ id }: { id: number }) {
           진행하세요.
         </li>
         <li>
-          client는 컴포넌트 수명 동안 고정입니다. 다른 client를 넘기면{' '}
+          client는 컴포넌트 수명 동안 고정입니다(<code>SyncClientProvider</code>
+          로 받든 명시적으로 넘기든 동일). 바뀌면{' '}
           <code>This query observer is bound to another client.</code>를
-          던집니다.
+          던집니다. <code>SyncClientProvider</code> 밖에서{' '}
+          <code>useSyncQuery(options)</code>나 <code>useSyncClient()</code>를
+          부르면 빠진 프로바이더를 안내하는 오류를 던집니다.
         </li>
         <li>
           서버에서 훅은 붙지도 READ하지도 않습니다. 요청마다 만든{' '}
           <code>createSyncClient({'{ ssr: true }'})</code>를{' '}
+          <code>SyncClientProvider</code>에 넘기고{' '}
           <code>await client.prefetch(options)</code>로 채워 렌더하고{' '}
           <code>client.dehydrate()</code>를 보낸 뒤, 브라우저 client에서 hydrate
           전에 <code>client.hydrate(snapshot)</code>을 부릅니다.

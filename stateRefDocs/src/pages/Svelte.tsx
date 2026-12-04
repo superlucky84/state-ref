@@ -254,21 +254,40 @@ const done = useTodo(store => store.done);
       <h2>Component Queries</h2>
 
       <p>
-        For server data in component code, call <code>createSyncQuery</code>{' '}
-        from <code>@stateref/connect-svelte/sync</code> during component
+        For server data in component code, call{' '}
+        <code>setSyncClient(client)</code> in a root or layout component during
+        initialization and call <code>createSyncQuery</code> from{' '}
+        <code>@stateref/connect-svelte/sync</code> in child components during
         initialization. The component owns the query until it is destroyed: it
         loads when first selected, follows the key in its options store, shares
         a READ in flight with other components showing the same key, and is
-        released after the last of them is destroyed.
+        released after the last of them is destroyed. Call{' '}
+        <code>getSyncClient()</code> when a component needs the provided client
+        directly, or pass <code>createSyncQuery(client, options)</code> to
+        override context or skip the provider.
       </p>
 
       <CodeBlock
         language="html"
-        code={`<script lang="ts">
+        code={`<!-- App.svelte -->
+<script lang="ts">
+  import { setSyncClient } from '@stateref/connect-svelte/sync';
+  import { client } from './client'; // createSyncClient(), one per app
+  import ShipPanel from './ShipPanel.svelte';
+
+  setSyncClient(client);
+</script>
+
+<ShipPanel id={1} />`}
+      />
+
+      <CodeBlock
+        language="html"
+        code={`<!-- ShipPanel.svelte -->
+<script lang="ts">
   import { writable } from 'svelte/store';
   import type { ObserveOptions } from '@stateref/sync';
   import { createSyncQuery } from '@stateref/connect-svelte/sync';
-  import { client } from './client'; // createSyncClient(), one per app
   import { readShip, type Ship } from './api'; // (id, signal) => Promise<Ship>
 
   export let id: number;
@@ -281,7 +300,7 @@ const done = useTodo(store => store.done);
   const options = writable(shipQuery(id));
   $: options.set(shipQuery(id));
 
-  const [ship, q] = createSyncQuery(client, options);
+  const [ship, q] = createSyncQuery(options);
   const status = ship(ref => ref.status.value);
   const loaded = ship(ref => ref.loaded.value);
   const name = ship(ref => ref.data.name.value);
@@ -341,8 +360,17 @@ const done = useTodo(store => store.done);
       <ul>
         <li>
           Queries use the store API, in Svelte 4 and 5; there is no runes entry
-          for them. Make the selections during component initialization too:
-          each one ends when the component is destroyed.
+          for them. Call <code>setSyncClient(client)</code>,{' '}
+          <code>getSyncClient()</code>, <code>createSyncQuery</code> and the
+          selections during component initialization: each selection ends when
+          the component is destroyed.
+        </li>
+        <li>
+          Calling <code>createSyncQuery(options)</code> or{' '}
+          <code>getSyncClient()</code> without an ancestor{' '}
+          <code>setSyncClient(client)</code> throws an error naming the missing
+          provider. Pass <code>createSyncQuery(client, options)</code> to
+          override context or skip the provider.
         </li>
         <li>
           Options are a plain object, fixed for the component&apos;s life, or a{' '}
@@ -358,11 +386,12 @@ const done = useTodo(store => store.done);
             Server rendering needs a per-request{' '}
             <code>createSyncClient({'{ ssr: true }'})</code>.
           </strong>{' '}
-          The store API subscribes during a server render too, so with a plain
-          client the render would attach the query and start a READ. An{' '}
-          <code>ssr: true</code> client never attaches or READs: fill it with{' '}
-          <code>await client.prefetch(options)</code> before rendering, send{' '}
-          <code>client.dehydrate()</code>, and call{' '}
+          Pass that request&apos;s client to <code>setSyncClient(client)</code>{' '}
+          in the root component. The store API subscribes during a server render
+          too, so with a plain client the render would attach the query and
+          start a READ. An <code>ssr: true</code> client never attaches or
+          READs: fill it with <code>await client.prefetch(options)</code> before
+          rendering, send <code>client.dehydrate()</code>, and call{' '}
           <code>client.hydrate(snapshot)</code> on the browser client before
           hydrating.
         </li>
