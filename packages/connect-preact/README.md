@@ -74,17 +74,30 @@ For server data in component code, use `useSyncQuery` from the ESM-only `@stater
 npm install state-ref @stateref/sync @stateref/connect-preact
 ```
 
-The component owns the query for its lifetime: it loads on mount, follows the key in its props and releases on unmount.
+Wrap your app (or SSR request tree) in `SyncClientProvider` once, then call `useSyncQuery(options)` in components without passing `client` around. The component owns the query for its lifetime: it loads on mount, follows the key in its props and releases on unmount.
 
 ```tsx
 import { createSyncClient } from '@stateref/sync';
-import { useSyncQuery } from '@stateref/connect-preact/sync';
+import {
+  SyncClientProvider,
+  useSyncClient,
+  useSyncQuery,
+} from '@stateref/connect-preact/sync';
 
 type Account = { name: string; city: string };
 const client = createSyncClient(); // one per browser app
 
+export function App() {
+  return (
+    <SyncClientProvider client={client}>
+      <AccountCard id={1} />
+    </SyncClientProvider>
+  );
+}
+
 function AccountCard({ id }: { id: number }) {
-  const [account, q] = useSyncQuery(client, {
+  const syncClient = useSyncClient(); // for mutations or manual cache calls
+  const [account, q] = useSyncQuery({
     queryKey: ['account', id],
     queryFn: ({ signal }): Promise<Account> => api.readAccount(id, { signal }),
     staleTime: 30_000,
@@ -104,10 +117,13 @@ function AccountCard({ id }: { id: number }) {
         onInput={event => rename(event.currentTarget.value)}
       />
       <button onClick={() => void q.refetch().catch(() => {})}>Refresh</button>
+      <button onClick={() => syncClient.invalidate(['account', id])}>Mark stale</button>
     </section>
   );
 }
 ```
+
+You can also pass a client explicitly (`useSyncQuery(otherClient, options)`) to override context or use the hook without a provider. Nested `<SyncClientProvider>` trees override the outer client for their subtree.
 
 `account` is the readonly display state (`status`, `fetchStatus`, `loaded`, `error`, `errorSource`, `data`, `dirty`, `queryKey`, `enabled`, ...). Read leaves with `.value`; only the paths a render reads re-render the component. `q` is the same object for the component's life:
 
@@ -123,8 +139,8 @@ How it behaves:
 - Use `status.value === 'pending'` for loading UI. The first render's `fetchStatus` is the cache as it is (`'idle'` before the READ starts), so the server and the first client render match.
 - With `placeholderData: keepPreviousData`, use `account.status.value === 'pending' && !account.isPlaceholder.value` for a full loading screen so the previous list stays visible.
 - Dependent query: `queryKey: ['user', id ?? null], enabled: id != null`. A key holding `undefined` or a state-ref ref does not throw in render; it shows `status: 'error'` with `errorSource: 'source'`. `enabled: false` shows idle and owns nothing.
-- The client is fixed for the component's lifetime. Passing another one throws `This query observer is bound to another client.`; to switch clients, remount the component (for example with a new `key` prop).
-- Server rendering: create `createSyncClient({ ssr: true })` per request, `await client.prefetch(options)`, render, and send `client.dehydrate()`. In the browser, call `client.hydrate(snapshot)` before hydrating. The hook never attaches or READs on the server.
+- The client is fixed for the component's lifetime. Passing another one (or swapping the provider's `client` prop) throws `This query observer is bound to another client.`; to switch clients, remount the component (for example with a new `key` prop).
+- Server rendering: create `createSyncClient({ ssr: true })` per request, `await client.prefetch(options)`, wrap the request tree in `<SyncClientProvider client={client}>`, render, and send `client.dehydrate()`. In the browser, call `client.hydrate(snapshot)` before hydrating. The hook never attaches or READs on the server.
 
 More on queries, mutations and SSR: the [sync README](https://github.com/superlucky84/state-ref/blob/main/packages/sync/README.md).
 

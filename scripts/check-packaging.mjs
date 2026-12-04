@@ -130,20 +130,27 @@ try {
         name.replace(/^connect-/, 'connect-')
       )
     );
-  for (const peer of ['react', 'preact', 'vue', 'solid-js', 'jsdom'])
+  for (const peer of [
+    'react',
+    'react-dom',
+    'preact',
+    'vue',
+    'solid-js',
+    'jsdom',
+  ])
     if (existsSync(join(root, 'node_modules', peer)))
       symlinkSync(
         join(root, 'node_modules', peer),
         join(sandbox, 'node_modules', peer)
       );
-  symlinkSync(
-    join(root, 'packages/connect-svelte/node_modules/svelte'),
-    join(sandbox, 'node_modules/svelte')
-  );
-  symlinkSync(
-    join(root, 'packages/connect-lithent/node_modules/lithent'),
-    join(sandbox, 'node_modules/lithent')
-  );
+  for (const [peer, fromPkg] of [
+    ['react', 'packages/connect-react/node_modules/react'],
+    ['react-dom', 'packages/connect-react/node_modules/react-dom'],
+    ['svelte', 'packages/connect-svelte/node_modules/svelte'],
+    ['lithent', 'packages/connect-lithent/node_modules/lithent'],
+  ])
+    if (!existsSync(join(sandbox, 'node_modules', peer)))
+      symlinkSync(join(root, fromPkg), join(sandbox, 'node_modules', peer));
   writeFileSync(
     join(sandbox, 'package.json'),
     JSON.stringify({ name: 'sandbox', private: true, type: 'module' })
@@ -212,12 +219,42 @@ try {
     import { batch } from 'state-ref/batch';
     import { provideShared } from 'state-ref/shared';
     import { createSyncClient } from '@stateref/sync';
-    import { useSyncQuery as useReactQuery } from '@stateref/connect-react/sync';
-    import { useSyncQuery as usePreactQuery } from '@stateref/connect-preact/sync';
-    import { useSyncQuery as useVueQuery } from '@stateref/connect-vue/sync';
-    import { createSyncQuery as createSolidQuery } from '@stateref/connect-solid/sync';
-    import { createSyncQuery as createSvelteQuery } from '@stateref/connect-svelte/sync';
-    import { createSyncQuery as createLithentQuery } from '@stateref/connect-lithent/sync';
+    import { createElement } from 'react';
+    import { renderToString as renderReactToString } from 'react-dom/server';
+    import { h as lithentH, mount as lithentMount } from 'lithent';
+    import { renderToString as renderLithentToString } from 'lithent/ssr';
+    import {
+      SyncClientProvider as ReactSyncProvider,
+      useSyncClient as useReactSyncClient,
+      useSyncQuery as useReactQuery,
+    } from '@stateref/connect-react/sync';
+    import {
+      SyncClientProvider as PreactSyncProvider,
+      useSyncClient as usePreactSyncClient,
+      useSyncQuery as usePreactQuery,
+    } from '@stateref/connect-preact/sync';
+    import {
+      SyncClientPlugin as VueSyncPlugin,
+      provideSyncClient as provideVueSyncClient,
+      useSyncClient as useVueSyncClient,
+      useSyncQuery as useVueQuery,
+    } from '@stateref/connect-vue/sync';
+    import {
+      SyncClientProvider as SolidSyncProvider,
+      useSyncClient as useSolidSyncClient,
+      createSyncQuery as createSolidQuery,
+    } from '@stateref/connect-solid/sync';
+    import {
+      setSyncClient as setSvelteSyncClient,
+      getSyncClient as getSvelteSyncClient,
+      createSyncQuery as createSvelteQuery,
+    } from '@stateref/connect-svelte/sync';
+    import {
+      SyncClientProvider as LithentSyncProvider,
+      withSyncClient as withLithentSyncClient,
+      useSyncClient as useLithentSyncClient,
+      createSyncQuery as createLithentQuery,
+    } from '@stateref/connect-lithent/sync';
     import { connectLithent, connectLithentView } from '@stateref/connect-lithent';
     const plugin = await import('state-ref/plugin');
     const devtools = await import('state-ref/devtools');
@@ -229,7 +266,18 @@ try {
     const { connectSvelteRunes } = await import('@stateref/connect-svelte/runes');
     if (typeof connectSvelteRunes !== 'function')
       throw new Error('@stateref/connect-svelte/runes did not export connectSvelteRunes');
-    if ([create, createDraft, batch, provideShared, createSyncClient, useReactQuery, usePreactQuery, useVueQuery, createSolidQuery, createSvelteQuery, createLithentQuery, connectLithent, connectLithentView].some(value => typeof value !== 'function'))
+    if (typeof VueSyncPlugin?.install !== 'function')
+      throw new Error('@stateref/connect-vue/sync missing SyncClientPlugin.install');
+    if ([
+      create, createDraft, batch, provideShared, createSyncClient,
+      ReactSyncProvider, useReactSyncClient, useReactQuery,
+      PreactSyncProvider, usePreactSyncClient, usePreactQuery,
+      provideVueSyncClient, useVueSyncClient, useVueQuery,
+      SolidSyncProvider, useSolidSyncClient, createSolidQuery,
+      setSvelteSyncClient, getSvelteSyncClient, createSvelteQuery,
+      LithentSyncProvider, withLithentSyncClient, useLithentSyncClient, createLithentQuery,
+      connectLithent, connectLithentView,
+    ].some(value => typeof value !== 'function'))
       throw new Error('an ESM entry did not export its function');
     if (Object.keys(plugin).length === 0) throw new Error('state-ref/plugin exported nothing');
     // Check the built entries' server branches, including solid-js/web's
@@ -247,6 +295,53 @@ try {
           client.size() !== 0 || reads !== 0 || controls.handle() !== null)
         throw new Error('a built query entry subscribed or read during SSR');
     }
+    // T-CC-20: two independently evaluated copies of built sync bundles must share context.
+    const reactCopy1 = await import('./node_modules/@stateref/connect-react/dist/stateref-connect-react.sync.mjs?copy=1');
+    const reactCopy2 = await import('./node_modules/@stateref/connect-react/dist/stateref-connect-react.sync.mjs?copy=2');
+    if (reactCopy1.SyncClientProvider === reactCopy2.SyncClientProvider)
+      throw new Error('expected two distinct built React sync module instances');
+    const reactClient = createSyncClient({ ssr: true });
+    await reactClient.prefetch({
+      queryKey: ['multi-bundle'], queryFn: () => ({ name: 'from-built-react' }),
+      staleTime: Infinity, gcTime: Infinity,
+    });
+    function ReactWidget() {
+      if (reactCopy2.useSyncClient() !== reactClient) throw new Error('React multi-bundle useSyncClient mismatch');
+      const [display] = reactCopy2.useSyncQuery({
+        queryKey: ['multi-bundle'], queryFn: () => ({ name: 'wrong' }),
+        staleTime: Infinity, gcTime: Infinity,
+      });
+      return createElement('p', null, display.data.name.value);
+    }
+    const reactHtml = renderReactToString(
+      createElement(reactCopy1.SyncClientProvider, { client: reactClient }, createElement(ReactWidget))
+    );
+    if (reactHtml !== '<p>from-built-react</p>')
+      throw new Error('React multi-bundle SSR mismatch: ' + reactHtml);
+
+    const lithentCopy1 = await import('./node_modules/@stateref/connect-lithent/dist/stateref-connect-lithent.sync.mjs?copy=1');
+    const lithentCopy2 = await import('./node_modules/@stateref/connect-lithent/dist/stateref-connect-lithent.sync.mjs?copy=2');
+    if (lithentCopy1.withSyncClient === lithentCopy2.withSyncClient)
+      throw new Error('expected two distinct built Lithent sync module instances');
+    const lithentClient = createSyncClient({ ssr: true });
+    await lithentClient.prefetch({
+      queryKey: ['multi-bundle'], queryFn: () => ({ name: 'from-built-lithent' }),
+      staleTime: Infinity, gcTime: Infinity,
+    });
+    const LithentWidget = lithentMount(() => {
+      if (lithentCopy2.useSyncClient()() !== lithentClient)
+        throw new Error('Lithent multi-bundle useSyncClient mismatch');
+      const [display] = lithentCopy2.createSyncQuery({
+        queryKey: ['multi-bundle'], queryFn: () => ({ name: 'wrong' }),
+        staleTime: Infinity, gcTime: Infinity,
+      });
+      return () => lithentH('p', {}, display.data.name.value ?? '');
+    });
+    const lithentHtml = renderLithentToString(
+      lithentCopy1.withSyncClient(lithentClient, () => lithentH(LithentWidget, {}))
+    );
+    if (lithentHtml !== '<p>from-built-lithent</p>')
+      throw new Error('Lithent multi-bundle SSR mismatch: ' + lithentHtml);
   `;
   writeFileSync(join(sandbox, 'import-check.mjs'), esm);
   execFileSync(process.execPath, [join(sandbox, 'import-check.mjs')], {
@@ -279,16 +374,68 @@ try {
     readonlyView().data.name.value = 'forbidden';
     const lithentName: string = lithentView().name.value;
     void lithentName; void exactStore; void exactView; void exactReadonly;
-    import { createSyncClient, type QueryHandleCore } from '@stateref/sync';
+    import { createSyncClient, type QueryHandleCore, type SyncClient } from '@stateref/sync';
     import { readable } from 'svelte/store';
-    import { useSyncQuery as useReactQuery } from '@stateref/connect-react/sync';
-    import { useSyncQuery as usePreactQuery } from '@stateref/connect-preact/sync';
-    import { useSyncQuery as useVueQuery } from '@stateref/connect-vue/sync';
-    import { createSyncQuery as createSolidQuery } from '@stateref/connect-solid/sync';
-    import { createSyncQuery as createSvelteQuery } from '@stateref/connect-svelte/sync';
-    import { createSyncQuery as createLithentQuery } from '@stateref/connect-lithent/sync';
+    import {
+      SyncClientProvider as ReactSyncProvider,
+      useSyncClient as useReactSyncClient,
+      useSyncQuery as useReactQuery,
+      type SyncClientProviderProps as ReactSyncProviderProps,
+    } from '@stateref/connect-react/sync';
+    import {
+      SyncClientProvider as PreactSyncProvider,
+      useSyncClient as usePreactSyncClient,
+      useSyncQuery as usePreactQuery,
+      type SyncClientProviderProps as PreactSyncProviderProps,
+    } from '@stateref/connect-preact/sync';
+    import {
+      SyncClientPlugin as VueSyncPlugin,
+      provideSyncClient as provideVueSyncClient,
+      useSyncClient as useVueSyncClient,
+      useSyncQuery as useVueQuery,
+      type SyncClientPluginOptions as VueSyncPluginOptions,
+    } from '@stateref/connect-vue/sync';
+    import {
+      SyncClientProvider as SolidSyncProvider,
+      useSyncClient as useSolidSyncClient,
+      createSyncQuery as createSolidQuery,
+      type SyncClientProviderProps as SolidSyncProviderProps,
+    } from '@stateref/connect-solid/sync';
+    import {
+      setSyncClient as setSvelteSyncClient,
+      getSyncClient as getSvelteSyncClient,
+      createSyncQuery as createSvelteQuery,
+    } from '@stateref/connect-svelte/sync';
+    import {
+      SyncClientProvider as LithentSyncProvider,
+      withSyncClient as withLithentSyncClient,
+      useSyncClient as useLithentSyncClient,
+      createSyncQuery as createLithentQuery,
+      type SyncClientProviderProps as LithentSyncProviderProps,
+    } from '@stateref/connect-lithent/sync';
     const client = createSyncClient();
+    const reactProps: ReactSyncProviderProps = { client };
+    const preactProps: PreactSyncProviderProps = { client };
+    const solidProps: SolidSyncProviderProps = { client };
+    const lithentProps: LithentSyncProviderProps = { client };
+    const vueOpts: VueSyncPluginOptions = { client };
+    void [
+      ReactSyncProvider, PreactSyncProvider, VueSyncPlugin, provideVueSyncClient,
+      SolidSyncProvider, setSvelteSyncClient, LithentSyncProvider,
+      reactProps, preactProps, solidProps, lithentProps, vueOpts,
+    ];
     export function useQueryTypes() {
+      const reactCtxClient: SyncClient = useReactSyncClient();
+      const [ctxReactDisplay] = useReactQuery({
+        queryKey: ['account-ctx'], queryFn: () => ({ name: 'Lee', age: 3 }),
+      });
+      const ctxReactName: string | undefined = ctxReactDisplay.data.name.value;
+      const preactCtxClient: SyncClient = usePreactSyncClient();
+      const [ctxPreactDisplay] = usePreactQuery({
+        queryKey: ['account-ctx'], queryFn: () => ({ name: 'Lee', age: 3 }),
+      });
+      const ctxPreactAge: number | undefined = ctxPreactDisplay.data.age.value;
+      void [reactCtxClient, ctxReactName, preactCtxClient, ctxPreactAge];
       const result = useReactQuery(client, {
         queryKey: ['account'], queryFn: () => ({ name: 'Lee', age: 3 }),
         select: data => ({ label: data.name }),
@@ -314,6 +461,30 @@ try {
       return [label, handle, age, preactHandle, name];
     }
     export function useSetupQueryTypes() {
+      const lithentCtxClient: SyncClient = withLithentSyncClient(client, () => useLithentSyncClient()());
+      const [ctxLithent] = createLithentQuery(() => ({
+        queryKey: ['lithent-ctx'], queryFn: () => ({ name: 'Lee', age: 3 }),
+      }));
+      const ctxLithentName: string | undefined = ctxLithent.data.name.value;
+      const vueCtxClient: SyncClient = useVueSyncClient();
+      const [ctxVue] = useVueQuery(() => ({
+        queryKey: ['vue-ctx'], queryFn: () => ({ name: 'Lee', age: 3 }),
+      }));
+      const ctxVueName: string | undefined = ctxVue(ref => ref.data.name.value).value;
+      const solidCtxClient: SyncClient = useSolidSyncClient();
+      const [ctxSolid] = createSolidQuery(() => ({
+        queryKey: ['solid-ctx'], queryFn: () => ({ name: 'Lee', age: 3 }),
+      }));
+      const ctxSolidName: string | undefined = ctxSolid(ref => ref.data.name.value)();
+      const svelteCtxClient: SyncClient = getSvelteSyncClient();
+      const [ctxSvelte] = createSvelteQuery(readable({
+        queryKey: ['svelte-ctx'], queryFn: () => ({ name: 'Lee', age: 3 }),
+      }));
+      ctxSvelte(ref => ref.data.name.value).subscribe(v => { const s: string | undefined = v; void s; });
+      void [
+        lithentCtxClient, ctxLithentName, vueCtxClient, ctxVueName,
+        solidCtxClient, ctxSolidName, svelteCtxClient,
+      ];
       const result = createLithentQuery(client, () => ({
         queryKey: ['lithent'], queryFn: () => ({ name: 'Lee', age: 3 }),
         select: data => ({ label: data.name }),

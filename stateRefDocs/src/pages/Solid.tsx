@@ -281,23 +281,39 @@ const [done, setDone] = useTodo(store => store.done);
       <h2>Component Queries</h2>
 
       <p>
-        For server data in component code, call <code>createSyncQuery</code>{' '}
-        from <code>@stateref/connect-solid/sync</code> in the component body.
-        The component owns the query for its owner&apos;s life: it loads when
-        first selected, follows the key in its props, shares a READ in flight
-        with other components showing the same key, and is released after the
-        last of them is disposed.
+        For server data in component code, wrap the app (or a subtree) in{' '}
+        <code>&lt;SyncClientProvider client={'{client}'}&gt;</code> and call{' '}
+        <code>createSyncQuery</code> from{' '}
+        <code>@stateref/connect-solid/sync</code> in the component body. The
+        component owns the query for its owner&apos;s life: it loads when first
+        selected, follows the key in its props, shares a READ in flight with
+        other components showing the same key, and is released after the last of
+        them is disposed. Call <code>useSyncClient()</code> when a component
+        needs the provided client directly, or pass{' '}
+        <code>createSyncQuery(client, options)</code> to override context or
+        skip the provider.
       </p>
 
       <CodeBlock
         language="tsx"
         code={`import { Show } from 'solid-js';
-import { createSyncQuery } from '@stateref/connect-solid/sync';
+import {
+  SyncClientProvider,
+  createSyncQuery,
+} from '@stateref/connect-solid/sync';
 import { client } from './client'; // createSyncClient(), one per app
 import { readShip } from './api'; // (id, signal) => Promise<Ship>
 
+export function App() {
+  return (
+    <SyncClientProvider client={client}>
+      <ShipPanel id={1} />
+    </SyncClientProvider>
+  );
+}
+
 export function ShipPanel(props: { id: number }) {
-  const [ship, q] = createSyncQuery(client, () => {
+  const [ship, q] = createSyncQuery(() => {
     const id = props.id;
     return {
       queryKey: ['ship', id],
@@ -369,13 +385,21 @@ export function ShipPanel(props: { id: number }) {
           options object is fixed for the component&apos;s life.
         </li>
         <li>
+          Calling <code>createSyncQuery(options)</code> or{' '}
+          <code>useSyncClient()</code> outside a <code>SyncClientProvider</code>{' '}
+          throws an error naming the missing provider. Pass{' '}
+          <code>createSyncQuery(client, options)</code> to override context or
+          run outside a provider.
+        </li>
+        <li>
           Disposing the owner releases the query one macrotask later, so a route
           swap neither cancels nor repeats a READ.
         </li>
         <li>
           A server render (<code>isServer</code>) reads without subscribing,
           attaching or READing. Fill a per-request{' '}
-          <code>createSyncClient({'{ ssr: true }'})</code> with{' '}
+          <code>createSyncClient({'{ ssr: true }'})</code> passed to{' '}
+          <code>SyncClientProvider</code> with{' '}
           <code>await client.prefetch(options)</code> before rendering, send{' '}
           <code>client.dehydrate()</code>, and call{' '}
           <code>client.hydrate(snapshot)</code> on the browser client before

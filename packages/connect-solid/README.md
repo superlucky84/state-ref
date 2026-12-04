@@ -64,17 +64,31 @@ For server data in component code, use `createSyncQuery` from the ESM-only `@sta
 npm install state-ref @stateref/sync @stateref/connect-solid
 ```
 
-Call it in the component body. The component owns the query for its lifetime: it loads when first selected, follows the key in its props and releases when its owner is disposed.
+Wrap your app (or SSR request tree) in `SyncClientProvider` once, then call `createSyncQuery(options)` in components without passing `client` around. You can also pass an explicit client (`createSyncQuery(otherClient, options)`) to override context or work inside a standalone `createRoot`.
 
 ```tsx
 import { Show } from 'solid-js';
-import { createSyncQuery } from '@stateref/connect-solid/sync';
-import { client } from './client'; // createSyncClient(), one per browser app
+import { createSyncClient } from '@stateref/sync';
+import {
+  SyncClientProvider,
+  createSyncQuery,
+  useSyncClient,
+} from '@stateref/connect-solid/sync';
 
 type Account = { name: string; city: string };
+const client = createSyncClient(); // one per browser app
+
+export function App() {
+  return (
+    <SyncClientProvider client={client}>
+      <AccountCard id={1} />
+    </SyncClientProvider>
+  );
+}
 
 function AccountCard(props: { id: number }) {
-  const [account, q] = createSyncQuery(client, () => {
+  const syncClient = useSyncClient(); // for mutations or manual cache calls
+  const [account, q] = createSyncQuery(() => {
     const id = props.id;
     return {
       queryKey: ['account', id],
@@ -96,6 +110,7 @@ function AccountCard(props: { id: number }) {
         onInput={event => rename(event.currentTarget.value)}
       />
       <button onClick={() => void q.refetch().catch(() => {})}>Refresh</button>
+      <button onClick={() => syncClient.invalidate(['account', props.id])}>Mark stale</button>
     </Show>
   );
 }
@@ -115,7 +130,7 @@ How it behaves:
 - Use `status() === 'pending'` for loading UI; the first `fetchStatus` is the cache as it is (`'idle'` before the READ starts).
 - When retaining previews, select `const isPlaceholder = account(ref => ref.isPlaceholder.value)` and use `status() === 'pending' && !isPlaceholder()` for a full loading screen.
 - Dependent query: `queryKey: ['user', id ?? null], enabled: id != null` in the accessor. A key holding `undefined` or a state-ref ref shows `status: 'error'` with `errorSource: 'source'` instead of throwing. `enabled: false` shows idle and owns nothing.
-- Server rendering: create `createSyncClient({ ssr: true })` per request, `await client.prefetch(options)` before rendering, and send `client.dehydrate()`. In the browser, call `client.hydrate(snapshot)` before hydrating. On the server, selections read without subscribing, attaching or READing.
+- Server rendering: create `createSyncClient({ ssr: true })` per request, `await client.prefetch(options)` before rendering, wrap the request tree in `<SyncClientProvider client={client}>`, and send `client.dehydrate()`. In the browser, call `client.hydrate(snapshot)` before hydrating. On the server, selections read without subscribing, attaching or READing.
 
 More on queries, mutations and SSR: the [sync README](https://github.com/superlucky84/state-ref/blob/main/packages/sync/README.md).
 

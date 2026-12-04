@@ -22,6 +22,16 @@ export const SyncQueryKo = mount(() => {
         그때 조회를 열고, stale이면 불러오며, 그 key로 이미 진행 중인 READ는
         공유합니다. key는 옵션을 따라가고, 언마운트하면 핸들을 놓습니다.
       </p>
+      <p>
+        앱 루트(또는 하위 트리)에서 <code>SyncClient</code>를 한 번 주입하면
+        컴포넌트마다 <code>client</code>를 넘기지 않고{' '}
+        <code>useSyncQuery(options)</code> /{' '}
+        <code>createSyncQuery(options)</code>로 호출할 수 있습니다. 컨텍스트
+        client를 덮어쓰거나 프로바이더 없이 쓰려면 기존처럼{' '}
+        <code>(client, options)</code>를 명시적으로 넘기세요. 주입된 client가
+        직접 필요할 때는 <code>useSyncClient()</code>(Svelte는{' '}
+        <code>getSyncClient()</code>)를 호출합니다.
+      </p>
       <p>아래 예제는 client 하나와 옵션 helper를 함께 씁니다.</p>
       <CodeBlock
         language="typescript"
@@ -40,18 +50,32 @@ export const accountOptions = (id: number): ObserveOptions<Account> => ({
 
       <h3>React와 Preact</h3>
       <p>
-        렌더마다 일반 옵션 객체를 넘기세요. 그 안에서 props를 읽어도 됩니다.
-        값은 <code>.value</code>로 읽고, 컴포넌트는 읽은 경로가 바뀔 때만 다시
-        렌더합니다. <a href="#/ko/guide/react">React</a>와{' '}
+        앱을 <code>&lt;SyncClientProvider client={'{client}'}&gt;</code>로
+        감싸고, 렌더마다 일반 옵션 객체를 넘기세요. 그 안에서 props를 읽어도
+        됩니다. 값은 <code>.value</code>로 읽고, 컴포넌트는 읽은 경로가 바뀔
+        때만 다시 렌더합니다. 주입된 client가 직접 필요하면{' '}
+        <code>useSyncClient()</code>를 호출하세요.{' '}
+        <a href="#/ko/guide/react">React</a>와{' '}
         <a href="#/ko/guide/preact">Preact</a> 안내를 보세요.
       </p>
       <CodeBlock
         language="tsx"
-        code={`import { useSyncQuery } from '@stateref/connect-react/sync';
-// Preact: import { useSyncQuery } from '@stateref/connect-preact/sync';
+        code={`import {
+  SyncClientProvider,
+  useSyncQuery,
+} from '@stateref/connect-react/sync';
+// Preact: import from '@stateref/connect-preact/sync';
+
+function App() {
+  return (
+    <SyncClientProvider client={client}>
+      <AccountCard id={1} />
+    </SyncClientProvider>
+  );
+}
 
 function AccountCard({ id }: { id: number }) {
-  const [account, q] = useSyncQuery(client, accountOptions(id));
+  const [account, q] = useSyncQuery(accountOptions(id));
   if (account.status.value === 'pending') return <p>Loading…</p>;
   return (
     <p>
@@ -64,18 +88,24 @@ function AccountCard({ id }: { id: number }) {
 
       <h3>Vue</h3>
       <p>
-        props나 ref를 따라가려면 getter를 넘기세요. 일반 객체는 컴포넌트 수명
-        동안 고정되고, 그 안의 ref는 풀지 않습니다. <code>.value</code>는 getter
-        안에서 읽으세요. <code>account(select)</code>는 읽기 전용 Vue ref를
-        반환합니다. <a href="#/ko/guide/vue">Vue 안내</a>를 보세요.
+        앱 루트에서 <code>app.use(SyncClientPlugin, {'{ client }'})</code>로
+        등록하거나(또는 하위 트리 범위라면 부모 <code>setup</code>에서{' '}
+        <code>provideSyncClient(client)</code> 호출), props나 ref를 따라가려면
+        getter를 넘기세요. 일반 객체는 컴포넌트 수명 동안 고정되고, 그 안의
+        ref는 풀지 않습니다. <code>.value</code>는 getter 안에서 읽으세요.{' '}
+        <code>account(select)</code>는 읽기 전용 Vue ref를 반환하고,{' '}
+        <code>useSyncClient()</code>로 주입된 client를 읽습니다.{' '}
+        <a href="#/ko/guide/vue">Vue 안내</a>를 보세요.
       </p>
       <CodeBlock
         language="vue"
         code={`<script setup lang="ts">
+// main.ts: app.use(SyncClientPlugin, { client });
+// 또는 부모 setup()에서: provideSyncClient(client);
 import { useSyncQuery } from '@stateref/connect-vue/sync';
 
 const props = defineProps<{ id: number }>();
-const [account, q] = useSyncQuery(client, () => accountOptions(props.id));
+const [account, q] = useSyncQuery(() => accountOptions(props.id));
 const status = account(ref => ref.status.value); // Readonly<Ref<...>>
 const name = account(ref => ref.data.name.value);
 </script>
@@ -88,17 +118,30 @@ const name = account(ref => ref.data.name.value);
 
       <h3>Solid</h3>
       <p>
-        props나 signal을 따라가려면 accessor를 넘기세요. 일반 객체는 고정됩니다.{' '}
-        <code>account(select)</code>는 <code>Accessor</code>를 반환합니다.{' '}
+        앱을 <code>&lt;SyncClientProvider client={'{client}'}&gt;</code>로
+        감싸고, props나 signal을 따라가려면 accessor를 넘기세요. 일반 객체는
+        고정됩니다. <code>account(select)</code>는 <code>Accessor</code>를
+        반환하고, <code>useSyncClient()</code>로 주입된 client를 읽습니다.{' '}
         <a href="#/ko/guide/solid">Solid 안내</a>를 보세요.
       </p>
       <CodeBlock
         language="tsx"
         code={`import { Show } from 'solid-js';
-import { createSyncQuery } from '@stateref/connect-solid/sync';
+import {
+  SyncClientProvider,
+  createSyncQuery,
+} from '@stateref/connect-solid/sync';
+
+function App() {
+  return (
+    <SyncClientProvider client={client}>
+      <AccountCard id={1} />
+    </SyncClientProvider>
+  );
+}
 
 function AccountCard(props: { id: number }) {
-  const [account, q] = createSyncQuery(client, () => accountOptions(props.id));
+  const [account, q] = createSyncQuery(() => accountOptions(props.id));
   const status = account(ref => ref.status.value); // Accessor<...>
   const name = account(ref => ref.data.name.value);
   return (
@@ -113,16 +156,19 @@ function AccountCard(props: { id: number }) {
 
       <h3>Svelte</h3>
       <p>
-        조회는 store API(Svelte 4·5)로 씁니다. 조회용 runes 진입점은 없습니다.{' '}
-        <code>createSyncQuery</code>와 그 선택은 컴포넌트 초기화 중에
-        호출하세요. 옵션은 일반 객체(고정)나 <code>Readable</code> 옵션
+        조회는 store API(Svelte 4·5)로 씁니다. 조회용 runes 진입점은 없습니다.
+        루트나 레이아웃 컴포넌트 초기화 중에 <code>setSyncClient(client)</code>
+        를 호출하고, 하위 컴포넌트 초기화 중에 <code>createSyncQuery</code>와 그
+        선택을 호출하세요. 옵션은 일반 객체(고정)나 <code>Readable</code> 옵션
         store입니다. 일반 getter는 추적하지 않습니다.{' '}
-        <code>account(select)</code>는 <code>Readable</code>을 반환합니다.{' '}
+        <code>account(select)</code>는 <code>Readable</code>을 반환하고,{' '}
+        <code>getSyncClient()</code>로 주입된 client를 읽습니다.{' '}
         <a href="#/ko/guide/svelte">Svelte 안내</a>를 보세요.
       </p>
       <CodeBlock
         language="html"
         code={`<script lang="ts">
+  // 루트/레이아웃 컴포넌트에서: setSyncClient(client);
   import { writable } from 'svelte/store';
   import { createSyncQuery } from '@stateref/connect-svelte/sync';
 
@@ -130,7 +176,7 @@ function AccountCard(props: { id: number }) {
   const options = writable(accountOptions(id));
   $: options.set(accountOptions(id));
 
-  const [account, q] = createSyncQuery(client, options);
+  const [account, q] = createSyncQuery(options);
   const status = account(ref => ref.status.value); // Readable<...>
   const name = account(ref => ref.data.name.value);
 </script>
@@ -144,25 +190,37 @@ function AccountCard(props: { id: number }) {
 
       <h3>Lithent</h3>
       <p>
-        mounter에서 한 번 만드세요. props getter는 props를 따라가고 일반 객체는
-        고정됩니다. 렌더에서 <code>account.data.name.value</code>로 읽습니다.
-        변수에 저장한 하위 ref도 현재 key를 따라갑니다.{' '}
+        브라우저에서는 <code>SyncClientProvider</code>로 감싸고(SSR{' '}
+        <code>renderToString</code>은{' '}
+        <code>withSyncClient(client, () =&gt; ...)</code> 사용), mounter에서{' '}
+        <code>createSyncQuery</code>를 한 번 만드세요. props getter는 props를
+        따라가고 일반 객체는 고정됩니다. 렌더에서{' '}
+        <code>account.data.name.value</code>로 읽습니다. 변수에 저장한 하위
+        ref도 현재 key를 따라갑니다. <code>useSyncClient()</code>는{' '}
+        <code>() =&gt; SyncClient</code> accessor를 반환합니다.{' '}
         <a href="#/ko/guide/lithent">Lithent 안내</a>에는 편집·mutation
         links·SSR·선택적 concurrent 코어 사용도 있습니다.
       </p>
       <CodeBlock
         language="typescript"
         code={`import { h, mount } from 'lithent';
-import { createSyncQuery } from '@stateref/connect-lithent/sync';
+import {
+  SyncClientProvider,
+  createSyncQuery,
+} from '@stateref/connect-lithent/sync';
 
 export const AccountCard = mount<{ id: number }>((_renew, props) => {
-  const [account, q] = createSyncQuery(client, () => accountOptions(props.id));
+  const [account, q] = createSyncQuery(() => accountOptions(props.id));
   return () =>
     account.status.value === 'pending'
       ? h('p', {}, 'Loading…')
       : h('p', {}, account.data.name.value ?? '',
           h('button', { onClick: () => q.invalidate() }, 'Reload'));
-});`}
+});
+
+export const App = mount(() => () =>
+  h(SyncClientProvider, { client }, h(AccountCard, { id: 1 }))
+);`}
       />
 
       <h3>표시 상태와 q</h3>
@@ -209,8 +267,8 @@ export const AccountCard = mount<{ id: number }>((_renew, props) => {
           <code>placeholderData: keepPreviousData</code>를 지정하면 로딩 중 이전
           목록을 유지합니다. 상태는 pending, <code>loaded: false</code>,{' '}
           <code>isPlaceholder: true</code>이며 전체 로딩 화면은{' '}
-          <code>status === &apos;pending&apos; &amp;&amp; !isPlaceholder</code>로
-          판단합니다. 새 key의 캐시가 우선이고 이전 key에 늦게 도착한 응답은
+          <code>status === &apos;pending&apos; &amp;&amp; !isPlaceholder</code>
+          로 판단합니다. 새 key의 캐시가 우선이고 이전 key에 늦게 도착한 응답은
           현재 데이터를 대체하지 않습니다.
         </li>
         <li>
@@ -236,10 +294,16 @@ export const AccountCard = mount<{ id: number }>((_renew, props) => {
           발행합니다. 메모하거나 <code>equals</code>를 넘기세요.
         </li>
         <li>
-          <strong>client 하나.</strong> client는 컴포넌트 수명 동안 고정입니다.
-          React·Preact는 바뀌면{' '}
+          <strong>client 하나와 컨텍스트.</strong> 컨텍스트로 받든 첫 인자로
+          직접 넘기든 client는 컴포넌트 수명 동안 고정입니다. React·Preact는
+          해석된 client가 바뀌면{' '}
           <code>This query observer is bound to another client.</code>를 던지고,
           다른 진입점은 처음 client를 유지합니다. 바꾸려면 다시 마운트하세요.
+          중첩 프로바이더는 하위 트리의 client를 덮어쓰고,{' '}
+          <code>(client, options)</code>를 명시하면 항상 컨텍스트보다
+          우선합니다. 프로바이더 없이 1인자 형식이나{' '}
+          <code>useSyncClient()</code> / <code>getSyncClient()</code>를 호출하면
+          빠진 프로바이더 API를 안내하는 오류를 던집니다.
         </li>
         <li>
           <strong>해제.</strong> 마지막 구독이 끝나면 짧은 해제
@@ -258,8 +322,11 @@ export const AccountCard = mount<{ id: number }>((_renew, props) => {
         </li>
         <li>
           <strong>서버 렌더.</strong> 요청마다{' '}
-          <code>{'createSyncClient({ ssr: true })'}</code>를 만드세요. 진입점은
-          이 client에서 붙거나 READ하지 않으므로 렌더 전에 캐시를 채우고(
+          <code>{'createSyncClient({ ssr: true })'}</code>를 만들고 그 요청의
+          프로바이더에 넘기세요(Lithent SSR <code>renderToString</code>은{' '}
+          <code>withSyncClient(client, () =&gt; ...)</code>로 감쌉니다).
+          진입점은 이 client에서 붙거나 READ하지 않으므로 렌더 전에 캐시를
+          채우고(
           <code>await client.prefetch(options)</code>나{' '}
           <code>client.ensure</code>) <code>client.dehydrate()</code>를 보낸 뒤,
           브라우저 client에서 렌더 전에 <code>client.hydrate(snapshot)</code>을
@@ -268,10 +335,13 @@ export const AccountCard = mount<{ id: number }>((_renew, props) => {
           <a href="#/ko/guide/sync-persistence">영속화와 SSR</a>을 보세요.
         </li>
         <li>
-          <strong>번들 간 공유.</strong>{' '}
-          <a href="#/ko/guide/shared">state-ref/shared</a>로 client 하나를
-          공유하는 번들들은 같은 <code>@stateref/sync</code>(0.3 이상)를 담아야
-          합니다. 이전 버전의 client에는 <code>observe()</code>가 없어 진입점이{' '}
+          <strong>번들 간 공유.</strong> 같은 프레임워크 런타임 인스턴스를
+          공유할 때, 따로 빌드된 같은 커넥터 사본끼리도 <code>Symbol.for</code>{' '}
+          컨텍스트 키를 공유하므로 호스트 프로바이더가 외부 위젯 번들까지
+          전달됩니다. <a href="#/ko/guide/shared">state-ref/shared</a>로 client
+          하나를 공유하는 번들들은 같은 <code>@stateref/sync</code>(0.3 이상)를
+          담아야 합니다. 이전 버전의 client에는 <code>observe()</code>가 없어
+          진입점이{' '}
           <code>
             This sync client has no observe(); align the @stateref/sync versions
             of the bundles on this page.

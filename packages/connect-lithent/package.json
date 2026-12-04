@@ -46,8 +46,8 @@
     }
   },
   "devDependencies": {
-    "lithent": "1.24.0",
-    "lithent-concurrent": "0.1.3",
+    "lithent": "1.27.1",
+    "lithent-concurrent": "0.3.1",
     "state-ref": "workspace:*",
     "@stateref/sync": "workspace:^"
   }

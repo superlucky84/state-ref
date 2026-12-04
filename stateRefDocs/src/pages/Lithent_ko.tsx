@@ -41,12 +41,19 @@ export const LithentKo = mount(() => {
       <h2>컴포넌트 안의 서버 조회</h2>
       <p>
         아래 조회 예제는 <code>@stateref/connect-lithent 0.2+</code> 기준입니다.
-        기본·sync 진입점은 ESM import로 사용합니다. Lithent 1.24 이상과 sync 0.3
-        이상을 사용합니다. 앱당 client 하나를 만들고 mounter에서 helper를 한 번
-        호출하세요. props는 getter 안에서 읽고, 고정 key에는 옵션 객체를 넘기면
-        됩니다. 반환한 표시 ref는 안정적이며 렌더에서
-        <code>account.data.name.value</code>로 읽습니다. 변수에 저장한 하위
-        ref도 현재 key를 따라갑니다.
+        기본·sync 진입점은 ESM import로 사용합니다. Lithent 1.24 이상(1.27.1까지
+        검증)과 sync 0.3 이상을 사용합니다. 앱당 client 하나를 만들어
+        브라우저에서는 <code>SyncClientProvider</code>로 감싸고(SSR{' '}
+        <code>renderToString</code>은{' '}
+        <code>withSyncClient(client, () =&gt; ...)</code> 사용), mounter에서{' '}
+        <code>createSyncQuery</code>를 한 번 호출하세요. props는 getter 안에서
+        읽고, 고정 key에는 옵션 객체를 넘기면 됩니다. 반환한 표시 ref는
+        안정적이며 렌더에서 <code>account.data.name.value</code>로 읽습니다.
+        변수에 저장한 하위 ref도 현재 key를 따라갑니다. 주입된 client가 직접
+        필요하면 mounter에서 <code>useSyncClient()</code>(
+        <code>() =&gt; SyncClient</code> accessor 반환)를 호출하고, 컨텍스트를
+        덮어쓰거나 프로바이더 없이 쓰려면{' '}
+        <code>createSyncQuery(client, options)</code>처럼 명시적으로 넘깁니다.
       </p>
       <CodeBlock
         language="bash"
@@ -59,12 +66,19 @@ export const LithentKo = mount(() => {
         캐시나 대기 상태가 바로 보입니다. 표시는 읽기 전용이며 로드된 핸들의
         ref로 이름을 편집하면 로컬에만 반영됩니다. 빌린 핸들을 직접 dispose하지
         마세요. refetch는 편집을 유지합니다. 예제는 Promise 거부를 처리하고 조회
-        오류는 표시 상태로 보여 줍니다.
+        오류는 표시 상태로 보여 줍니다. <code>SyncClientProvider</code>나{' '}
+        <code>withSyncClient</code> 범위 밖에서{' '}
+        <code>createSyncQuery(options)</code>를 마운트하거나{' '}
+        <code>useSyncClient()</code>를 읽으면 빠진 프로바이더를 안내하는 오류를
+        던집니다.
       </p>
       <h3>편집 저장</h3>
       <p>
-        mounter에 <code>const save = accountSave(client, q)</code>를 넣고 저장
-        핸들러에서 호출합니다. 제출 직전에 capture하고 현재 핸들을 links에
+        mounter에 <code>const save = accountSave(client, q)</code>를 넣고(또는
+        mounter에서 <code>const getClient = useSyncClient()</code>를 만든 뒤{' '}
+        <code>SyncClientProvider</code>가 마운트 시점에 해석되므로 저장 핸들러나{' '}
+        <code>mountCallback</code> 안에서 <code>getClient()</code>를 호출해)
+        저장 핸들러에서 실행합니다. 제출 직전에 capture하고 현재 핸들을 links에
         넘깁니다. 이 예제는 서버가 확정한 전체 Account를 돌려준다는 계약입니다.
         성공을 표시하기 전에 반환 결과를 확인하고, 결과가 불확실한 WRITE는 자동
         재전송하지 마세요.
@@ -72,9 +86,13 @@ export const LithentKo = mount(() => {
       <CodeBlock language="typescript" code={lithentSaveExample} />
       <h3>서버 렌더</h3>
       <p>
-        요청마다 <code>ssr: true</code> client를 만들고 렌더 전에 캐시를
-        채웁니다. 브라우저에서는 컴포넌트를 마운트하기 전에 hydrate하세요.
-        컴포넌트의 서버 렌더는 구독이나 추가 READ 없이 캐시를 읽습니다.
+        요청마다 <code>ssr: true</code> client를 만들고{' '}
+        <code>renderToString</code>을{' '}
+        <code>withSyncClient(client, () =&gt; ...)</code>로 감싸면 1인자{' '}
+        <code>createSyncQuery(options)</code>와 <code>useSyncClient()</code>가
+        그 요청의 client를 동기적으로 해석합니다. 렌더 전에 캐시를 채우고
+        브라우저에서는 컴포넌트를 마운트하기 전에 hydrate하세요. 컴포넌트의 서버
+        렌더는 구독이나 추가 READ 없이 캐시를 읽습니다.
       </p>
       <CodeBlock language="typescript" code={lithentSsrExample} />
       <h3>선택적 concurrent 코어</h3>
@@ -86,11 +104,11 @@ resolve: {
 }`}
       />
       <p>
-        concurrent 0.1.3으로 검증합니다. helper·SSR·JSX 하위 경로는 바꾸지
-        마세요. 커넥터는 표시 변경을 렌더러에 알리고 화면은 읽은 경로의 변경에
-        반응합니다. 렌더러의 재시도 제한은 그대로입니다. 마운트나 update
-        effect가 실행된 빌드는 값이 섞인 채 커밋될 수 있고 옵션 getter도 update
-        callback을 사용합니다. 기존 명시 query는{' '}
+        concurrent 0.3.1(및 기본 Lithent 1.24.0 / 1.27.1)으로 검증합니다.
+        helper·SSR·JSX 하위 경로는 바꾸지 마세요. 커넥터는 표시 변경을 렌더러에
+        알리고 화면은 읽은 경로의 변경에 반응합니다. 렌더러의 재시도 제한은
+        그대로입니다. 마운트나 update effect가 실행된 빌드는 값이 섞인 채 커밋될
+        수 있고 옵션 getter도 update callback을 사용합니다. 기존 명시 query는{' '}
         <code>connectLithentView(query.watchDisplay)</code>로 UI 구독을
         관리하되, 연 쪽에서 load와 dispose를 담당합니다.
       </p>

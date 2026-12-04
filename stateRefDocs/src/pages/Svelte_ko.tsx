@@ -256,21 +256,39 @@ const done = useTodo(store => store.done);
       <h2>컴포넌트 조회</h2>
 
       <p>
-        컴포넌트 코드의 서버 데이터에는 컴포넌트 초기화 중에{' '}
+        컴포넌트 코드의 서버 데이터에는 루트나 레이아웃 컴포넌트 초기화 중에{' '}
+        <code>setSyncClient(client)</code>를 부르고, 하위 컴포넌트 초기화 중에{' '}
         <code>@stateref/connect-svelte/sync</code>의{' '}
         <code>createSyncQuery</code>를 부릅니다. 컴포넌트는 사라질 때까지 조회를
         소유합니다. 처음 선택할 때 불러오고, 옵션 store의 key를 따라가며, 같은
         key를 보는 다른 컴포넌트와 진행 중인 READ를 공유하고, 그중 마지막이
-        사라진 뒤 해제됩니다.
+        사라진 뒤 해제됩니다. 주입된 client가 직접 필요하면{' '}
+        <code>getSyncClient()</code>를 호출하고, 컨텍스트를 덮어쓰거나
+        프로바이더 없이 쓰려면 <code>createSyncQuery(client, options)</code>처럼
+        명시적으로 넘깁니다.
       </p>
 
       <CodeBlock
         language="html"
-        code={`<script lang="ts">
+        code={`<!-- App.svelte -->
+<script lang="ts">
+  import { setSyncClient } from '@stateref/connect-svelte/sync';
+  import { client } from './client'; // createSyncClient(), 앱당 하나
+  import ShipPanel from './ShipPanel.svelte';
+
+  setSyncClient(client);
+</script>
+
+<ShipPanel id={1} />`}
+      />
+
+      <CodeBlock
+        language="html"
+        code={`<!-- ShipPanel.svelte -->
+<script lang="ts">
   import { writable } from 'svelte/store';
   import type { ObserveOptions } from '@stateref/sync';
   import { createSyncQuery } from '@stateref/connect-svelte/sync';
-  import { client } from './client'; // createSyncClient(), 앱당 하나
   import { readShip, type Ship } from './api'; // (id, signal) => Promise<Ship>
 
   export let id: number;
@@ -283,7 +301,7 @@ const done = useTodo(store => store.done);
   const options = writable(shipQuery(id));
   $: options.set(shipQuery(id));
 
-  const [ship, q] = createSyncQuery(client, options);
+  const [ship, q] = createSyncQuery(options);
   const status = ship(ref => ref.status.value);
   const loaded = ship(ref => ref.loaded.value);
   const name = ship(ref => ref.data.name.value);
@@ -341,8 +359,17 @@ const done = useTodo(store => store.done);
       <ul>
         <li>
           조회는 Svelte 4와 5 모두 store API를 씁니다. 조회용 runes 진입점은
-          없습니다. 선택도 컴포넌트 초기화 중에 만듭니다. 각 선택은 컴포넌트가
-          사라질 때 끝납니다.
+          없습니다. <code>setSyncClient(client)</code>,{' '}
+          <code>getSyncClient()</code>, <code>createSyncQuery</code>와 선택 모두
+          컴포넌트 초기화 중에 호출합니다. 각 선택은 컴포넌트가 사라질 때
+          끝납니다.
+        </li>
+        <li>
+          상위 컴포넌트의 <code>setSyncClient(client)</code> 없이{' '}
+          <code>createSyncQuery(options)</code>나 <code>getSyncClient()</code>를
+          부르면 빠진 프로바이더를 안내하는 오류를 던집니다. 컨텍스트를
+          덮어쓰거나 프로바이더 없이 쓰려면{' '}
+          <code>createSyncQuery(client, options)</code>처럼 넘기세요.
         </li>
         <li>
           옵션은 컴포넌트 수명 동안 고정되는 평범한 객체이거나,{' '}
@@ -358,12 +385,13 @@ const done = useTodo(store => store.done);
             서버 렌더에는 요청마다 만든{' '}
             <code>createSyncClient({'{ ssr: true }'})</code>가 필요합니다.
           </strong>{' '}
-          store API는 서버 렌더 중에도 구독하므로, 평범한 client라면 렌더가
-          조회를 붙이고 READ를 시작합니다. <code>ssr: true</code> client는
-          붙지도 READ하지도 않습니다. 렌더 전에{' '}
-          <code>await client.prefetch(options)</code>로 채우고{' '}
-          <code>client.dehydrate()</code>를 보낸 뒤, 브라우저 client에서 hydrate
-          전에 <code>client.hydrate(snapshot)</code>을 부릅니다.
+          그 요청의 client를 루트 컴포넌트에서{' '}
+          <code>setSyncClient(client)</code>로 등록하세요. store API는 서버 렌더
+          중에도 구독하므로, 평범한 client라면 렌더가 조회를 붙이고 READ를
+          시작합니다. <code>ssr: true</code> client는 붙지도 READ하지도
+          않습니다. 렌더 전에 <code>await client.prefetch(options)</code>로
+          채우고 <code>client.dehydrate()</code>를 보낸 뒤, 브라우저 client에서
+          hydrate 전에 <code>client.hydrate(snapshot)</code>을 부릅니다.
         </li>
       </ul>
 
