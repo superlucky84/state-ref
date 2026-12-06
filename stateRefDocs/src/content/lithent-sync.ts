@@ -13,13 +13,16 @@ export const Counter = mount(() => {
 
 export const lithentQueryExample = `import { h, mount } from 'lithent';
 import { createSyncClient } from '@stateref/sync';
-import { createSyncQuery } from '@stateref/connect-lithent/sync';
+import {
+  SyncClientProvider,
+  createSyncQuery,
+} from '@stateref/connect-lithent/sync';
 
 type Account = { name: string; age: number };
-const client = createSyncClient(); // one client per browser app
+export const client = createSyncClient(); // one client per browser app
 
 export const AccountDetail = mount<{ id?: number }>((_renew, props) => {
-  const [account, q] = createSyncQuery(client, () => {
+  const [account, q] = createSyncQuery(() => {
     const id = props.id ?? null;
     return {
       queryKey: ['account', id],
@@ -49,7 +52,11 @@ export const AccountDetail = mount<{ id?: number }>((_renew, props) => {
     h('button', { onClick: () => void q.refetch().catch(() => {}) }, 'Refresh'),
     h('button', { onClick: () => q.invalidate() }, 'Invalidate'),
   );
-});`;
+});
+
+export const App = mount<{ id?: number }>((_renew, props) => () =>
+  h(SyncClientProvider, { client }, h(AccountDetail, { id: props.id }))
+);`;
 
 export const lithentSaveExample = `import type { QueryObserverControls, SyncClient } from '@stateref/sync';
 
@@ -85,7 +92,7 @@ export function accountSave(client: SyncClient, q: QueryObserverControls<Account
 export const lithentSsrExample = `import { h, mount } from 'lithent';
 import { renderToString } from 'lithent/ssr';
 import { createSyncClient } from '@stateref/sync';
-import { createSyncQuery } from '@stateref/connect-lithent/sync';
+import { createSyncQuery, withSyncClient } from '@stateref/connect-lithent/sync';
 
 type Account = { name: string; age: number };
 
@@ -97,9 +104,10 @@ export async function renderAccount(id: number, data: Account) {
   };
   await client.prefetch(options);
   const Detail = mount(() => {
-    const [account] = createSyncQuery(client, options);
+    const [account] = createSyncQuery(options);
     return () => h('p', {}, account.data.name.value ?? '');
   });
-  return { html: renderToString(h(Detail, {})), snapshot: client.dehydrate() };
+  const html = renderToString(withSyncClient(client, () => h(Detail, {})));
+  return { html, snapshot: client.dehydrate() };
 }
-// Browser: hydrate snapshot before creating/mounting AccountDetail.`;
+// Browser: hydrate snapshot before creating/mounting App.`;

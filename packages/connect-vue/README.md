@@ -53,17 +53,28 @@ For server data in component code, use `useSyncQuery` from the ESM-only `@stater
 npm install state-ref @stateref/sync @stateref/connect-vue
 ```
 
-Call it in `setup`. The component owns the query for its lifetime: it loads when first selected, follows the key in its props and releases when the scope ends.
+Install `SyncClientPlugin` on your Vue app once (`app.use(SyncClientPlugin, { client })`) or call `provideSyncClient(client)` in a parent component's `setup`, then call `useSyncQuery(options)` in child components without passing `client` around. You can also pass an explicit client (`useSyncQuery(otherClient, options)`) to override context or work inside a standalone `effectScope()`.
+
+```ts
+// main.ts (or per-request createSSRApp on the server)
+import { createApp } from 'vue';
+import { createSyncClient } from '@stateref/sync';
+import { SyncClientPlugin } from '@stateref/connect-vue/sync';
+import App from './App.vue';
+
+const client = createSyncClient();
+createApp(App).use(SyncClientPlugin, { client }).mount('#app');
+```
 
 ```vue
 <script setup lang="ts">
-import { useSyncQuery } from '@stateref/connect-vue/sync';
-import { client } from './client'; // createSyncClient(), one per browser app
+import { useSyncClient, useSyncQuery } from '@stateref/connect-vue/sync';
 
 type Account = { name: string; city: string };
 const props = defineProps<{ id: number }>();
+const client = useSyncClient(); // for mutations or manual cache calls
 
-const [account, q] = useSyncQuery(client, () => {
+const [account, q] = useSyncQuery(() => {
   const id = props.id;
   return {
     queryKey: ['account', id],
@@ -86,6 +97,7 @@ const rename = (event: Event) => {
   <section v-else>
     <input :value="name ?? ''" @input="rename" />
     <button @click="q.refetch().catch(() => {})">Refresh</button>
+    <button @click="client.invalidate(['account', props.id])">Mark stale</button>
   </section>
 </template>
 ```
@@ -105,7 +117,7 @@ How it behaves:
 - Use `status === 'pending'` for loading UI; the first `fetchStatus` is the cache as it is (`'idle'` before the READ starts).
 - When retaining previews, select `const isPlaceholder = account(ref => ref.isPlaceholder.value)` and use `status === 'pending' && !isPlaceholder` for the full loading screen in the template.
 - Dependent query: `queryKey: ['user', id ?? null], enabled: id != null` in the getter. `enabled: false` shows idle and owns nothing.
-- Server rendering: create `createSyncClient({ ssr: true })` per request and fill it before rendering (`await client.prefetch(options)`, or `onServerPrefetch(() => client.prefetch(options))` in `setup`), then send `client.dehydrate()`. In the browser, call `client.hydrate(snapshot)` before mounting. On the server, selections read without subscribing, attaching or READing.
+- Server rendering: create `createSyncClient({ ssr: true })` per request, install it on that request's app with `createSSRApp(App).use(SyncClientPlugin, { client })`, fill it before rendering (`await client.prefetch(options)`, or `onServerPrefetch(() => client.prefetch(options))` in `setup`), then send `client.dehydrate()`. In the browser, call `client.hydrate(snapshot)` before mounting. On the server, selections read without subscribing, attaching or READing.
 
 More on queries, mutations and SSR: the [sync README](https://github.com/superlucky84/state-ref/blob/main/packages/sync/README.md).
 

@@ -8,13 +8,24 @@ In component code, use your connector's `./sync` entry. It gives the component i
 
 ```tsx
 import { createSyncClient } from '@stateref/sync';
-import { useSyncQuery } from '@stateref/connect-react/sync';
+import {
+  SyncClientProvider,
+  useSyncQuery,
+} from '@stateref/connect-react/sync';
 
 type Account = { name: string; city: string };
 const client = createSyncClient(); // one per browser app
 
+export function App() {
+  return (
+    <SyncClientProvider client={client}>
+      <AccountCard id={1} />
+    </SyncClientProvider>
+  );
+}
+
 export function AccountCard({ id }: { id?: number }) {
-  const [account, q] = useSyncQuery(client, {
+  const [account, q] = useSyncQuery({
     queryKey: ['account', id ?? null],
     enabled: id != null,
     staleTime: 30_000,
@@ -46,16 +57,16 @@ export function AccountCard({ id }: { id?: number }) {
 }
 ```
 
-`account` is the readonly display state, the same shape as an explicit handle's `display` described below: the query status (`status`, `fetchStatus`, `loaded`, `error`, ...) plus `data`, `isPlaceholder`, `errorSource`, `queryKey` and `enabled`. Read leaves with `.value`; only the paths a render reads are subscribed. Pass a plain options object on every render (props in it are fine). The options are the query options plus `select`, `placeholderData`, `equals` and `enabled`. Each entry returns the same pair in its framework's shape:
+`account` is the readonly display state, the same shape as an explicit handle's `display` described below: the query status (`status`, `fetchStatus`, `loaded`, `error`, ...) plus `data`, `isPlaceholder`, `errorSource`, `queryKey` and `enabled`. Read leaves with `.value`; only the paths a render reads are subscribed. Pass a plain options object on every render (props in it are fine). The options are the query options plus `select`, `placeholderData`, `equals` and `enabled`. Each entry provides a framework-idiomatic context injector and reader (and also accepts an explicit `client` as the first argument to override or skip context):
 
-| Entry                                                                                                                      | Function          | Options                                                                                                  | First value                                                                |
-| -------------------------------------------------------------------------------------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| [`@stateref/connect-react/sync`](https://github.com/superlucky84/state-ref/blob/main/packages/connect-react/README.md)     | `useSyncQuery`    | object, every render                                                                                     | display ref: `account.data.name.value`                                     |
-| [`@stateref/connect-preact/sync`](https://github.com/superlucky84/state-ref/blob/main/packages/connect-preact/README.md)   | `useSyncQuery`    | object, every render                                                                                     | display ref: `account.data.name.value`                                     |
-| [`@stateref/connect-vue/sync`](https://github.com/superlucky84/state-ref/blob/main/packages/connect-vue/README.md)         | `useSyncQuery`    | getter `() => ({ ... })` that reads refs with `.value`; a plain object is fixed and does not unwrap refs | selector: `account(ref => ref.data.name.value)` returns `Readonly<Ref<V>>` |
-| [`@stateref/connect-solid/sync`](https://github.com/superlucky84/state-ref/blob/main/packages/connect-solid/README.md)     | `createSyncQuery` | object or accessor `() => ({ ... })`                                                                     | selector returning `Accessor<V>`                                           |
-| [`@stateref/connect-svelte/sync`](https://github.com/superlucky84/state-ref/blob/main/packages/connect-svelte/README.md)   | `createSyncQuery` | object or `Readable` options store, during component initialization (store API only)                     | selector returning `Readable<V>`                                           |
-| [`@stateref/connect-lithent/sync`](https://github.com/superlucky84/state-ref/blob/main/packages/connect-lithent/README.md) | `createSyncQuery` | object or props getter, created once in the mounter                                                      | `display ref`: `account.data.name.value`                           |
+| Entry                                                                                                                      | Function          | Context API                                                                           | Options                                                                                                  | First value                                                                |
+| -------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| [`@stateref/connect-react/sync`](https://github.com/superlucky84/state-ref/blob/main/packages/connect-react/README.md)     | `useSyncQuery`    | `<SyncClientProvider client>`, `useSyncClient()`                                      | object, every render                                                                                     | display ref: `account.data.name.value`                                     |
+| [`@stateref/connect-preact/sync`](https://github.com/superlucky84/state-ref/blob/main/packages/connect-preact/README.md)   | `useSyncQuery`    | `<SyncClientProvider client>`, `useSyncClient()`                                      | object, every render                                                                                     | display ref: `account.data.name.value`                                     |
+| [`@stateref/connect-vue/sync`](https://github.com/superlucky84/state-ref/blob/main/packages/connect-vue/README.md)         | `useSyncQuery`    | `app.use(SyncClientPlugin, { client })`, `provideSyncClient(client)`, `useSyncClient()` | getter `() => ({ ... })` that reads refs with `.value`; a plain object is fixed and does not unwrap refs | selector: `account(ref => ref.data.name.value)` returns `Readonly<Ref<V>>` |
+| [`@stateref/connect-solid/sync`](https://github.com/superlucky84/state-ref/blob/main/packages/connect-solid/README.md)     | `createSyncQuery` | `<SyncClientProvider client>`, `useSyncClient()`                                      | object or accessor `() => ({ ... })`                                                                     | selector returning `Accessor<V>`                                           |
+| [`@stateref/connect-svelte/sync`](https://github.com/superlucky84/state-ref/blob/main/packages/connect-svelte/README.md)   | `createSyncQuery` | `setSyncClient(client)`, `getSyncClient()`                                            | object or `Readable` options store, during component initialization (store API only)                     | selector returning `Readable<V>`                                           |
+| [`@stateref/connect-lithent/sync`](https://github.com/superlucky84/state-ref/blob/main/packages/connect-lithent/README.md) | `createSyncQuery` | `<SyncClientProvider client>`, `withSyncClient(client, fn)`, `useSyncClient()`        | object or props getter, created once in the mounter                                                      | `display ref`: `account.data.name.value`                                   |
 
 The second value, `q`, is the same object for the observer's life in every entry. What holds for all of them:
 
@@ -64,9 +75,9 @@ The second value, `q`, is the same object for the observer's life in every entry
 - **Loading UI.** The first render's `fetchStatus` is the cache as it is: `'idle'` before mount even though a READ is about to start. Use `status === 'pending'` for loading UI; the server and the first client render then match.
 - **`q`.** `q.refetch()` returns `Promise<T>` and rejects with `This query observer is not attached.` before attach, while disabled and on the server. `q.invalidate()` invalidates the key and, while attached and enabled, reads it again; `client.invalidate(key)` only marks it stale. `q.handle()` returns the query's own handle, or `null` before attach, while disabled and on the server. Use it for local edits once `status.value.loaded` is true, as in the example, and as `query` in mutation `links`; never dispose it: the observer owns it.
 - **Options.** Inline `queryFn`, `retryDelay` and `initialData` literals are fine. Changing a primitive option such as `staleTime` reopens the same key without cancelling its READ; `select` and `placeholderData` changes reproject with structural sharing. A `select` that returns a `Map`, a `Set`, a class instance or a function is not structurally shared and republishes on every commit: memoize it or pass `equals`.
-- **SSR.** Create a `createSyncClient({ ssr: true })` client per request. The entries never attach or READ there, so fill the cache before rendering (`await client.prefetch(options)` or `ensure`), `dehydrate()` it, and `hydrate()` the browser client before rendering. Svelte's store API subscribes on the server too, which is why `ssr: true` matters most there.
-- **Client.** The client is fixed for the component's lifetime: React and Preact throw `This query observer is bound to another client.`; the other entries keep the first one.
-- **Shared bundles.** Bundles that share one client through `state-ref/shared` must ship the same `@stateref/sync` (0.3 or later); otherwise the entry throws `This sync client has no observe(); align the @stateref/sync versions of the bundles on this page.`
+- **SSR.** Create a `createSyncClient({ ssr: true })` client per request and provide it at the request root (Provider / `SyncClientPlugin` / `setSyncClient` / `withSyncClient`). The entries never attach or READ there, so fill the cache before rendering (`await client.prefetch(options)` or `ensure`), `dehydrate()` it, and `hydrate()` the browser client before rendering. Svelte's store API subscribes on the server too, which is why `ssr: true` matters most there.
+- **Client & context.** Provide one client at the app (or SSR request) root and call `useSyncQuery(options)` / `createSyncQuery(options)` without passing `client` on every component; use `useSyncClient()` (`getSyncClient()` in Svelte) for mutations or cache commands. Pass an explicit first argument (`useSyncQuery(otherClient, options)`) when you need to override context or omit a provider. Nested providers override the outer client for their subtree. The resolved client stays fixed for the component's lifetime: React and Preact throw `This query observer is bound to another client.`; to switch clients, remount with a new `key`.
+- **Shared bundles.** Bundles that share one client through `state-ref/shared` must ship the same `@stateref/sync` (0.3 or later); otherwise the entry throws `This sync client has no observe(); align the @stateref/sync versions of the bundles on this page.` Connectors share their context key across separate copies running on the same UI framework runtime.
 
 **Writing your own hook.** The entries are built on `client.observe(options, settings?)`, which returns a low-level `QueryObserver` (`watch`, `peek`, `matches`, `setOptions`, `controls`) for people adding a hook for another framework; app code uses the entries. Rendering reads `watch()` or `peek(options)` and changes nothing, the first callback subscription attaches, and `setOptions` runs outside render (after commit, or in a reaction before render). A callback subscription with no end signal keeps the observer attached. `settings.scheduleRelease(release)` sets the release schedule. See the types in [`observe.ts`](https://github.com/superlucky84/state-ref/blob/main/packages/sync/src/observe.ts) and the React entry, [`connect-react/src/sync.ts`](https://github.com/superlucky84/state-ref/blob/main/packages/connect-react/src/sync.ts), as a reference.
 

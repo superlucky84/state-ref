@@ -268,24 +268,40 @@ const done = useTodo(store => store.done);
       <h2>Component Queries</h2>
 
       <p>
-        For server data in component code, call <code>useSyncQuery</code> from{' '}
+        For server data in component code, register{' '}
+        <code>app.use(SyncClientPlugin, {'{ client }'})</code> at app startup
+        (or call <code>provideSyncClient(client)</code> inside a parent&apos;s{' '}
+        <code>setup</code>) and call <code>useSyncQuery</code> from{' '}
         <code>@stateref/connect-vue/sync</code> in <code>setup</code>. The
         component owns the query for its scope: it loads when first selected,
         follows the key in its props, shares a READ in flight with other
         components showing the same key, and is released after the last of them
-        unmounts.
+        unmounts. Call <code>useSyncClient()</code> when a component needs the
+        provided client directly, or pass{' '}
+        <code>useSyncQuery(client, options)</code> to override context or run in
+        a standalone <code>effectScope</code>.
       </p>
+
+      <CodeBlock
+        language="typescript"
+        code={`// main.ts
+import { createApp } from 'vue';
+import { SyncClientPlugin } from '@stateref/connect-vue/sync';
+import { client } from './client'; // createSyncClient(), one per app
+import App from './App.vue';
+
+createApp(App).use(SyncClientPlugin, { client }).mount('#app');`}
+      />
 
       <CodeBlock
         language="vue"
         code={`<script setup lang="ts">
 import { useSyncQuery } from '@stateref/connect-vue/sync';
-import { client } from './client'; // createSyncClient(), one per app
 import { readShip } from './api'; // (id, signal) => Promise<Ship>
 
 const props = defineProps<{ id: number }>();
 
-const [ship, q] = useSyncQuery(client, () => {
+const [ship, q] = useSyncQuery(() => {
   const id = props.id;
   return {
     queryKey: ['ship', id],
@@ -356,6 +372,16 @@ const rename = (event: Event) => {
           read <code>.value</code> inside a getter instead.
         </li>
         <li>
+          Calling <code>useSyncQuery(options)</code> or{' '}
+          <code>useSyncClient()</code> without{' '}
+          <code>provideSyncClient(client)</code> or{' '}
+          <code>app.use(SyncClientPlugin, {'{ client }'})</code> throws an error
+          naming the missing provider. Passing{' '}
+          <code>useSyncQuery(client, options)</code> overrides context and works
+          inside a standalone <code>effectScope</code> without Vue&apos;s{' '}
+          <code>inject()</code> warning.
+        </li>
+        <li>
           When the scope ends, the query is released one macrotask later, so a
           route swap neither cancels nor repeats a READ. A component deactivated
           by <code>&lt;KeepAlive&gt;</code> stays attached until it is evicted
@@ -364,8 +390,10 @@ const rename = (event: Event) => {
         <li>
           On the server, selections read without subscribing, attaching or
           READing. Fill a per-request{' '}
-          <code>createSyncClient({'{ ssr: true }'})</code> before the component
-          renders - for example with{' '}
+          <code>createSyncClient({'{ ssr: true }'})</code> registered on that
+          request&apos;s app instance with{' '}
+          <code>app.use(SyncClientPlugin, {'{ client }'})</code> before the
+          component renders - for example with{' '}
           <code>onServerPrefetch(() =&gt; client.prefetch(options))</code> in{' '}
           <code>setup</code> - send <code>client.dehydrate()</code>, and call{' '}
           <code>client.hydrate(snapshot)</code> on the browser client before

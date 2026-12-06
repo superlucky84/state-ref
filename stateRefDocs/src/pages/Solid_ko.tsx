@@ -283,23 +283,38 @@ const [done, setDone] = useTodo(store => store.done);
       <h2>컴포넌트 조회</h2>
 
       <p>
-        컴포넌트 코드의 서버 데이터에는 컴포넌트 본문에서{' '}
-        <code>@stateref/connect-solid/sync</code>의 <code>createSyncQuery</code>
-        를 부릅니다. 컴포넌트는 자기 owner가 살아 있는 동안 조회를 소유합니다.
-        처음 선택할 때 불러오고, props의 key를 따라가며, 같은 key를 보는 다른
-        컴포넌트와 진행 중인 READ를 공유하고, 그중 마지막이 정리된 뒤
-        해제됩니다.
+        컴포넌트 코드의 서버 데이터에는 앱(또는 하위 트리)을{' '}
+        <code>&lt;SyncClientProvider client={'{client}'}&gt;</code>로 감싸고
+        컴포넌트 본문에서 <code>@stateref/connect-solid/sync</code>의{' '}
+        <code>createSyncQuery</code>를 부릅니다. 컴포넌트는 자기 owner가 살아
+        있는 동안 조회를 소유합니다. 처음 선택할 때 불러오고, props의 key를
+        따라가며, 같은 key를 보는 다른 컴포넌트와 진행 중인 READ를 공유하고,
+        그중 마지막이 정리된 뒤 해제됩니다. 주입된 client가 직접 필요하면{' '}
+        <code>useSyncClient()</code>를 호출하고, 컨텍스트를 덮어쓰거나
+        프로바이더 없이 쓰려면 <code>createSyncQuery(client, options)</code>처럼
+        명시적으로 넘깁니다.
       </p>
 
       <CodeBlock
         language="tsx"
         code={`import { Show } from 'solid-js';
-import { createSyncQuery } from '@stateref/connect-solid/sync';
+import {
+  SyncClientProvider,
+  createSyncQuery,
+} from '@stateref/connect-solid/sync';
 import { client } from './client'; // createSyncClient(), 앱당 하나
 import { readShip } from './api'; // (id, signal) => Promise<Ship>
 
+export function App() {
+  return (
+    <SyncClientProvider client={client}>
+      <ShipPanel id={1} />
+    </SyncClientProvider>
+  );
+}
+
 export function ShipPanel(props: { id: number }) {
-  const [ship, q] = createSyncQuery(client, () => {
+  const [ship, q] = createSyncQuery(() => {
     const id = props.id;
     return {
       queryKey: ['ship', id],
@@ -370,13 +385,21 @@ export function ShipPanel(props: { id: number }) {
           수명 동안 고정입니다.
         </li>
         <li>
+          <code>SyncClientProvider</code> 밖에서{' '}
+          <code>createSyncQuery(options)</code>나 <code>useSyncClient()</code>를
+          부르면 빠진 프로바이더를 안내하는 오류를 던집니다. 컨텍스트를
+          덮어쓰거나 프로바이더 없이 쓰려면{' '}
+          <code>createSyncQuery(client, options)</code>처럼 넘기세요.
+        </li>
+        <li>
           owner가 정리되면 매크로태스크 하나 뒤에 조회가 해제되므로, 라우트
           교체가 READ를 취소하거나 반복하지 않습니다.
         </li>
         <li>
           서버 렌더(<code>isServer</code>)는 구독하지도, 붙지도, READ하지도 않고
           읽기만 합니다. 요청마다 만든{' '}
-          <code>createSyncClient({'{ ssr: true }'})</code>를 렌더 전에{' '}
+          <code>createSyncClient({'{ ssr: true }'})</code>를{' '}
+          <code>SyncClientProvider</code>에 넘기고 렌더 전에{' '}
           <code>await client.prefetch(options)</code>로 채우고{' '}
           <code>client.dehydrate()</code>를 보낸 뒤, 브라우저 client에서 hydrate
           전에 <code>client.hydrate(snapshot)</code>을 부릅니다.

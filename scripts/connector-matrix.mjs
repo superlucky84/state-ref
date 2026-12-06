@@ -137,7 +137,8 @@ const matrix = {
     deps: {},
     cells: {
       base: { lithent: '1.24.0' },
-      concurrent: { lithent: '1.24.0', 'lithent-concurrent': '0.1.3' },
+      latest: { lithent: '1.27.1' },
+      concurrent: { lithent: '1.27.1', 'lithent-concurrent': '0.3.1' },
     },
     plugins: { imports: '', list: '' },
     excludeSsr: true,

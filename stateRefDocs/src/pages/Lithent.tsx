@@ -45,11 +45,17 @@ export const Lithent = mount(() => {
       <p>
         These query examples use <code>@stateref/connect-lithent 0.2+</code>.
         The base and sync entries use ESM imports. Queries need Lithent 1.24 or
-        later and sync 0.3 or later. Create one client per app, then call the
-        helper once in the mounter. A getter follows live props; a fixed object
-        is enough for a fixed key. The returned display ref is stable: read{' '}
+        later (verified up to 1.27.1) and sync 0.3 or later. Create one client
+        per app, wrap the app in <code>SyncClientProvider</code> (or{' '}
+        <code>withSyncClient(client, () =&gt; ...)</code> for synchronous SSR{' '}
+        <code>renderToString</code>), and call <code>createSyncQuery</code> once
+        in the mounter. A getter follows live props; a fixed object is enough
+        for a fixed key. The returned display ref is stable: read{' '}
         <code>account.data.name.value</code> inside render. Saved child refs
-        also follow the current key.
+        also follow the current key. Call <code>useSyncClient()</code> inside a
+        mounter to get a <code>() =&gt; SyncClient</code> accessor for the
+        provided client, or pass <code>createSyncQuery(client, options)</code>{' '}
+        to override context or skip the provider.
       </p>
       <CodeBlock
         language="bash"
@@ -62,20 +68,31 @@ export const Lithent = mount(() => {
         immediately show that key's cache or pending state. The display is
         readonly; name edits through the loaded borrowed handle stay local. Do
         not dispose that handle. Refetch keeps local edits; the example handles
-        its rejected Promise while the display shows the query error.
+        its rejected Promise while the display shows the query error. Calling{' '}
+        <code>createSyncQuery(options)</code> or reading{' '}
+        <code>useSyncClient()</code> without a <code>SyncClientProvider</code>{' '}
+        or <code>withSyncClient</code> scope throws an error naming the missing
+        provider.
       </p>
       <h3>Save an edit</h3>
       <p>
-        Add <code>const save = accountSave(client, q)</code> in the mounter and
-        call it from a save handler. Capture at submission time and link the
-        current handle. This example expects the server's full accepted Account.
-        Check the returned mutation result before showing success; never
-        automatically resend an uncertain WRITE.
+        Add <code>const save = accountSave(client, q)</code> in the mounter (or
+        call <code>const getClient = useSyncClient()</code> in the mounter and
+        read <code>getClient()</code> inside a save handler or{' '}
+        <code>mountCallback</code>, since <code>SyncClientProvider</code>{' '}
+        resolves on mount) and call it from a save handler. Capture at
+        submission time and link the current handle. This example expects the
+        server's full accepted Account. Check the returned mutation result
+        before showing success; never automatically resend an uncertain WRITE.
       </p>
       <CodeBlock language="typescript" code={lithentSaveExample} />
       <h3>Server rendering</h3>
       <p>
-        Use a request-scoped <code>ssr: true</code> client. Populate its cache
+        Use a request-scoped <code>ssr: true</code> client and wrap{' '}
+        <code>renderToString</code> in{' '}
+        <code>withSyncClient(client, () =&gt; ...)</code> so every 1-argument{' '}
+        <code>createSyncQuery(options)</code> and <code>useSyncClient()</code>{' '}
+        resolves that request&apos;s client synchronously. Populate its cache
         before rendering and hydrate the browser client before mounting. The
         component's server render reads cached data without subscribing or
         starting another READ.
@@ -90,13 +107,14 @@ resolve: {
 }`}
       />
       <p>
-        Tested with concurrent 0.1.3. Keep helper, SSR and JSX subpaths
-        unchanged. The connector reports display changes to the renderer while
-        rendering watched paths. It inherits the renderer's retry limits: builds
-        with mounts or update effects can still commit mixed values. Options
-        getters use an update callback. For an explicit query,{' '}
-        <code>connectLithentView(query.watchDisplay)</code> manages the UI
-        subscription; the query owner still loads and disposes it.
+        Tested with concurrent 0.3.1 (and base Lithent 1.24.0 / 1.27.1). Keep
+        helper, SSR and JSX subpaths unchanged. The connector reports display
+        changes to the renderer while rendering watched paths. It inherits the
+        renderer's retry limits: builds with mounts or update effects can still
+        commit mixed values. Options getters use an update callback. For an
+        explicit query, <code>connectLithentView(query.watchDisplay)</code>{' '}
+        manages the UI subscription; the query owner still loads and disposes
+        it.
       </p>
 
       <h2>Direct watch integration</h2>
