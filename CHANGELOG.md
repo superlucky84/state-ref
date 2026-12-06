@@ -1,5 +1,115 @@
 # Changelog
 
+## @stateref/connect-react 19.2.0
+
+### Added
+
+- Add `SyncClient` context injection to `@stateref/connect-react/sync`:
+  - `SyncClientProvider` (`{ client, children }`) provides a `SyncClient` to a
+    React subtree, supports nested overrides, and isolates per-request
+    `createSyncClient({ ssr: true })` instances during concurrent SSR.
+  - `useSyncClient()` reads the nearest provided `SyncClient` (or throws a
+    descriptive error when called outside a `SyncClientProvider`).
+  - `useSyncQuery(options)` accepts the 1-argument form using the provided
+    `SyncClient`, while preserving 100% backwards compatibility with the
+    2-argument `useSyncQuery(client, options)` signature (which also acts as an
+    explicit override inside a provider).
+  - Share the internal context instance across separately bundled copies of the
+    connector via `Symbol.for` / `WeakMap`. Peer ranges are unchanged.
+
+## @stateref/connect-preact 10.6.0
+
+### Added
+
+- Add `SyncClient` context injection to `@stateref/connect-preact/sync`:
+  - `SyncClientProvider` (`{ client, children }`) provides a `SyncClient` to a
+    Preact subtree, supports nested overrides, and isolates per-request
+    `createSyncClient({ ssr: true })` instances during SSR.
+  - `useSyncClient()` reads the nearest provided `SyncClient` (or throws a
+    descriptive error when called outside a `SyncClientProvider`).
+  - `useSyncQuery(options)` accepts the 1-argument form using the provided
+    `SyncClient`, while preserving 100% backwards compatibility with the
+    2-argument `useSyncQuery(client, options)` signature (which also acts as an
+    explicit override inside a provider).
+  - Share the internal context instance across separately bundled copies of the
+    connector via `Symbol.for` / `WeakMap`. Peer ranges are unchanged.
+
+## @stateref/connect-vue 3.6.0
+
+### Added
+
+- Add `SyncClient` context injection to `@stateref/connect-vue/sync`:
+  - `SyncClientPlugin` (`app.use(SyncClientPlugin, { client })`) provides an
+    app-wide `SyncClient`, and `provideSyncClient(client)` provides or overrides
+    a `SyncClient` inside `setup()` for a component subtree or per-request SSR
+    app instance.
+  - `useSyncClient()` reads the nearest provided `SyncClient` via Vue's
+    `inject` (or throws a descriptive error when none is provided).
+  - `useSyncQuery(options)` accepts the 1-argument form using the provided
+    `SyncClient`, while preserving 100% backwards compatibility with the
+    2-argument `useSyncQuery(client, options)` signature (which also acts as an
+    explicit override).
+  - Share the injection key across separately bundled copies of the connector
+    via `Symbol.for`. Peer ranges are unchanged.
+
+## @stateref/connect-solid 1.6.0
+
+### Added
+
+- Add `SyncClient` context injection to `@stateref/connect-solid/sync`:
+  - `SyncClientProvider` (`{ client, children }`) provides a `SyncClient` to a
+    Solid subtree, supports nested overrides, and isolates per-request
+    `createSyncClient({ ssr: true })` instances during SSR.
+  - `useSyncClient()` reads the nearest provided `SyncClient` (or throws a
+    descriptive error when called outside a `SyncClientProvider`).
+  - `createSyncQuery(options)` accepts the 1-argument form using the provided
+    `SyncClient`, while preserving 100% backwards compatibility with the
+    2-argument `createSyncQuery(client, options)` signature (which also acts as
+    an explicit override inside a provider).
+  - Share the internal context instance across separately bundled copies of the
+    connector via `Symbol.for` / `WeakMap`. Peer ranges are unchanged.
+
+## @stateref/connect-svelte 5.2.0
+
+### Added
+
+- Add `SyncClient` context injection to `@stateref/connect-svelte/sync`:
+  - `setSyncClient(client)` binds a `SyncClient` in Svelte component context
+    during component initialization, supporting nested overrides and per-request
+    SSR isolation across Svelte 4 and Svelte 5.
+  - `getSyncClient()` reads the nearest provided `SyncClient` (or throws a
+    descriptive error when none is set in component context).
+  - `createSyncQuery(options)` accepts the 1-argument form using the provided
+    `SyncClient`, while preserving 100% backwards compatibility with the
+    2-argument `createSyncQuery(client, options)` signature (which also acts as
+    an explicit override).
+  - Share the context key across separately bundled copies of the connector via
+    `Symbol.for`. Peer ranges are unchanged.
+
+## @stateref/connect-lithent 0.2.2
+
+### Added
+
+- Add `SyncClient` context injection to `@stateref/connect-lithent/sync`:
+  - `SyncClientProvider` (`SyncClientProviderComponent`, `{ client }`) provides
+    a `SyncClient` via Lithent context to descendant components across both
+    `lithent` (`^1.24.0`, verified up to `1.27.1`) and `lithent-concurrent`,
+    supporting nested overrides and SSR.
+  - `withSyncClient(client, fn)` scopes a `SyncClient` synchronously around SSR
+    render calls (`renderToString`) and throws immediately if `client` is
+    missing.
+  - `useSyncClient()` reads the nearest provided `SyncClient` (inside
+    `mountCallback` / event handlers under `SyncClientProvider`, or
+    synchronously inside `withSyncClient`), distinguishing pre-mount calls from
+    missing providers.
+  - `createSyncQuery(options)` accepts the 1-argument form using the provided
+    `SyncClient`, while preserving 100% backwards compatibility with the
+    2-argument `createSyncQuery(client, options)` signature (which also acts as
+    an explicit override).
+  - Share context keys and SSR stack state across separately bundled copies of
+    the connector via `Symbol.for`. Peer ranges are unchanged; the 0.x patch
+    bump keeps this additive change inside existing `^0.2.0` installs.
+
 ## state-ref 3.3.2
 
 ### Changed
