@@ -136,8 +136,8 @@ const matrix = {
   lithent: {
     deps: {},
     cells: {
-      base: { lithent: '1.24.0' },
-      latest: { lithent: '1.27.1' },
+      base: { lithent: '1.27.1' },
+      latest: { lithent: '1.28.0' },
       concurrent: { lithent: '1.27.1', 'lithent-concurrent': '0.3.1' },
     },
     plugins: { imports: '', list: '' },

@@ -107,7 +107,7 @@ resolve: {
 }`}
       />
       <p>
-        Tested with concurrent 0.3.1 (and base Lithent 1.24.0 / 1.27.1). Keep
+        Tested with concurrent 0.3.1 (and base Lithent 1.27.1 / 1.28.0). Keep
         helper, SSR and JSX subpaths unchanged. The connector reports display
         changes to the renderer while rendering watched paths. It inherits the
         renderer's retry limits: builds with mounts or update effects can still

@@ -13,14 +13,11 @@ function connectWatch<R extends { readonly value: unknown }>(
   const renew = lithent.useRenew();
   const controller = new AbortController();
   let current: R | undefined;
-  let queued = false;
+  // Renew right away, not in a microtask: the lane is read at renew() time, so
+  // a write inside lithent-concurrent's deferRender must renew inside it.
+  // Lithent's queue already keeps one entry per component.
   const redraw = () => {
-    if (queued || controller.signal.aborted) return;
-    queued = true;
-    queueMicrotask(() => {
-      queued = false;
-      if (!controller.signal.aborted) renew();
-    });
+    if (!controller.signal.aborted) renew();
   };
   lithent.mountCallback(() => {
     try {
