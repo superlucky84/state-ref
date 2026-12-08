@@ -1,5 +1,27 @@
 # Changelog
 
+## @stateref/connect-lithent 0.3.0
+
+### Fixed
+
+- A store write inside `lithent-concurrent`'s `deferRender` now renders at low
+  priority. `connectLithent` / `connectLithentView` used to call `renew` in a
+  microtask, after `deferRender` had already restored the sync lane, so the
+  render always ran at sync priority. The connector now calls `renew` as soon
+  as a watched path changes; Lithent's queue still keeps one render per
+  component.
+
+### Changed
+
+- Raise the `lithent` peer range from `^1.24.0` to `^1.27.1`. With
+  `lithent-concurrent`, use 0.2.2 or later (tested with 0.3.1); it is chosen
+  by a bundler alias, so no peer range checks it. The microtask worked around
+  a Lithent flush that dropped a renew raised for a component already drawn
+  in the same flush, fixed in `lithent@1.25.2` and `lithent-concurrent@0.2.2`.
+  On older cores that redraw is lost: for example, a query view can keep
+  showing the previous result after its options change. The matrix base cell
+  is now `1.27.1` and the latest cell `1.28.0`.
+
 ## @stateref/connect-react 19.2.0
 
 ### Added

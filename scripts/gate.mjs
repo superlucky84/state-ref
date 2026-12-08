@@ -16,7 +16,7 @@
  *                   failure mode Phase 6 hit.
  *   2. types      - cheapest signal, fails fastest.
  *   3. lint       - every `src` directory under packages/ and examples/.
- *   4. tests      - core + connectors.
+ *   4. tests      - core + connectors, and Lithent again on lithent-concurrent.
  *   5. bench      - NFR-1 / NFR-2 / ACCUMULATION gates, exits 1 on regression.
  *   6. bundle     - NFR-3 budget (DC-09), exits 1 over the cap.
  *
@@ -242,6 +242,15 @@ const steps = [
   },
   { name: 'test', cmd: 'pnpm', args: ['test'] },
   {
+    // `pnpm test` runs the Lithent connector on the base core, where the
+    // concurrent-only cases skip. Run it again on lithent-concurrent so the
+    // deferRender regression (T-QH-65) is part of the gate.
+    name: 'lithent-concurrent',
+    cmd: 'pnpm',
+    args: ['--filter', '@stateref/connect-lithent', 'test'],
+    env: { LITHENT_CORE: 'concurrent' },
+  },
+  {
     // Server renders need their own configs: Svelte components must be
     // compiled with `generate: 'ssr'` and `solid-js/web` only renders under
     // the server conditions. The other three run in node inside their own
@@ -338,6 +347,7 @@ for (const step of steps) {
   const started = Date.now();
   const run = spawnSync(step.cmd, step.args, {
     cwd: root,
+    env: step.env ? { ...process.env, ...step.env } : process.env,
     stdio: 'inherit',
     shell: process.platform === 'win32',
   });

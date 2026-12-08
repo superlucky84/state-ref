@@ -1,5 +1,6 @@
 # IMPLEMENT — 컴포넌트 안에서 쓰는 sync query (관찰자 훅)
 
+- 후속 상태(2026-12-08): [issue #30](https://github.com/superlucky84/state-ref/issues/30)의 Lithent `deferRender` 수정은 단계 15에 기록했다. 현재 인계는 마지막 블록이다.
 - 후속 상태(2026-11-08): `keepPreviousData` 단계 9~14 구현·자동 검증 완료. PR #21 리뷰 반영 결과는 IMPLEMENT 단계 12~14를 따른다. 현재 인계는 IMPLEMENT의 마지막 블록을 따른다. 이전 날짜의 결과는 당시 범위를 기록한 이력이다.
 - 작성일: 2026-10-08
 - 상태: 단계 0~7 완료(2026-10-09), PR #17이 main에 병합됨(`8535fb7`). main에서 분기한 `fix/issue-18-shared-sync`의 후속 단계 8도 구현·자동 검증 완료(2026-10-10~11, U-QH-15~17, Draft PR #19). 코드 커밋은 `364d1a3`·`b71b1b6`·`8558e87`이며 최신 결과는 IMPLEMENT의 단계 8 및 진행 기록을 따른다. 사람의 전반적인 사용성 평가는 미수행이고 실제 릴리스·병합은 이번 범위 밖이다.
@@ -71,6 +72,8 @@
 | T-QH-62 | editable query 초기값·중첩 서버 응답·로컬 변경의 identity 심볼 거절과 loaded/dirty/cache의 원자적 유지 | sync `negative-runtime.test.ts` | R-QH-25, DC-QH-47 |
 | T-QH-63 | Lithent 저장한 경로·배열/iterator/직렬화의 새 key 추적, 이전 READ가 실제 old cache에 완료돼도 new UI 유지, unread 필드 변경 시 렌더 없음, readonly snapshot·모양 검사·ref key 거절 | lithent `display-ref.test.ts`, `query.test.ts`; `scripts/check-packaging.mjs`의 호출 불가/readonly 타입 | R-QH-17·26, DC-QH-38·48 |
 | T-QH-64 | 네 문서의 U/R/DC/T 추적·현재 상태·존재하는 source 링크·실제 결과와 미수행 수동 항목의 구분·과거 기록 보존 | 문서 정합성 점검과 `git diff --check` | R-QH-27, DC-QH-49 |
+| T-QH-65 | concurrent 코어에서 `deferRender` 안의 store 쓰기: 직접 `store(renew)` 구독(대조)과 `connectLithent` 모두 microtask를 비운 뒤에는 DOM이 그대로이고 `whenIdle()` 뒤에 바뀐다. base 코어에서는 건너뛰므로 gate의 `lithent-concurrent` 단계가 실행한다 | lithent `defer-render.test.ts` | R-QH-28, DC-QH-50 |
+| T-QH-66 | 두 코어에서 `connectLithent`의 한 틱 20회 쓰기가 렌더 1회로 합쳐지고, flush 중 이미 그린 컴포넌트에 다시 예약한 renew(새 자식의 `mountCallback` 쓰기)도 그려진다. 하한 아래 코어(`lithent@1.24.0`, `lithent-concurrent@0.1.3`)에서 두 번째 사례가 실패한다 | lithent `renew-timing.test.ts` | R-QH-28·29, DC-QH-50 |
 
 
 ## 단계 0 — 재검증 (완료, 2026-10-08)
@@ -606,12 +609,66 @@ Files:
 - `docs/sync-query-hooks/MANUAL_TEST_CHECKLIST.md` (modified)
 - `docs/sync-query-hooks/REQUIREMENTS.md` (modified)
 
-## 현재 인계 — keepPreviousData (2026-11-08)
+## 단계 15 — Lithent `deferRender` 즉시 renew와 하한 상향 (issue #30): 완료
 
-- PR: [#21](https://github.com/superlucky84/state-ref/pull/21), 브랜치 `feat/keep-previous-data`. 기능 커밋 `1682ba7b1809b57973ec812d75bf958720f0a090`, 리뷰 반영 시작 HEAD `a8b2ecd1880a7d0f4edc7b7ac97cd2eeb131c79f`, 리뷰 수정 커밋 `cc0923cebeb00a6643bd395622b3c1ad784fd7c3`. 이 커밋 뒤에는 인계 기록만 갱신했으며 런타임·테스트 코드는 전체 gate를 통과한 내용 그대로다.
-- 완료: 단계 9~11 기능 구현에 이어 단계 12~14 리뷰 수정과 전체 gate 통과. 잘못된 timing/retry/호환성 및 attach/open 오류에서 이력을 지우고 speculative 오류는 이력을 보존한다. loaded/initialData/query error 투영의 이력 읽기를 생략하며 pending의 최신 스냅샷 반영은 유지한다.
-- 문서: Breaking 이관법, 0.4.0 릴리스/여섯 connector peer 범위 조건, 프레임워크별 pending && !isPlaceholder, disabled 차이와 API 상세를 반영했다. 콜백 실패 정책과 명시적 핸들의 값 placeholder 계약은 유지한다.
-- 검증: fresh `pnpm gate` 전체 통과. workspace 1,266 통과·기존 2 제외, SSR 15/15, sync 372/372, 성능 6/6, core 3,757 B gzip. 상세는 단계 14.
-- 다음: PR 검토 및 별도 0.4.0 릴리스 준비. 사용자 요청대로 리뷰 변경을 commit/push하고 PR 설명에 최신 검증 결과를 반영한다. 구현·자동 검증에는 차단 없음. M-KP의 사람 체험 체크는 미실행 상태를 유지한다.
-- 별도 reviewer와 PR 댓글 답변은 요청받지 않아 실행하지 않았다. 기존 진행 기록은 이력으로 보존한다.
-- 2026-11-18: PR #21은 main에 병합됐다(`71bda7f`). 릴리스 준비 PR에서 sync **0.4.0**, 여섯 connector patch(React 19.1.1, Preact 10.5.1, Vue 3.5.1, Svelte 5.1.1, Solid 1.5.1, Lithent 0.2.1)와 DevTools 0.1.1로 버전을 올렸다. connector의 선택적 sync peer는 `^0.3.0 || ^0.4.0`, DevTools는 `^0.3.1 || ^0.4.0`이다. 배포는 수동 Release workflow로 한다([RELEASING](../RELEASING.md)).
+Refs: U-QH-18, R-QH-28, R-QH-29, DC-QH-38, DC-QH-40, DC-QH-41, DC-QH-50, T-QH-51, T-QH-52, T-QH-54, T-QH-65, T-QH-66, M-QH-11
+
+- 진입: `main` `1358840`(PR #29 병합)에서 분기한 `fix/connect-lithent-defer-render`의 수정 commit `c791adf`와 [issue #30](https://github.com/superlucky84/state-ref/issues/30)의 후속 작업 목록. 이 단계의 문서는 `c791adf` 뒤에 사후로 정리했다(문서 선행 절차를 새로 수행했다고 주장하지 않는다).
+- [x] `connectWatch`가 경로 변경 즉시 `renew()`하고 `queued` 플래그를 없앤다(`c791adf`, DC-QH-50).
+- [x] `lithent` peer `^1.27.1`, 패키지 `0.3.0`, CHANGELOG, 패키지 README·사이트(en/ko)의 버전, 매트릭스 base `1.27.1`·latest `1.28.0`(`c791adf`). 사이트의 조회 절 하한 문장("Lithent 1.24 or later")은 이때 빠져 리뷰 뒤 고쳤다.
+- [x] T-QH-65 `src/tests/defer-render.test.ts` 추가(`c791adf`). 수정 전 `index.ts`로 되돌려 실패하는지 확인했다.
+- [x] `examples/lithent`를 `lithent@1.27.1`·`lithent-concurrent@0.3.1`로 올리고 lockfile을 갱신했다. 이 lockfile에는 더 이상 `lithent@1.24.0`·`lithent-concurrent@0.1.3`이 없다.
+- [x] `./sync`의 두 `queueMicrotask(renew)` 검토: 유지(DC-QH-50).
+- [x] 하한 `1.24.0`을 적은 설계 기록: DC-QH-38·40·41과 client-context의 U-CC-07·R-CC-11·DC-CC-09·peer 표·T-CC-21 끝에 현행 값을 덧붙였다. 당시의 Phase·진행 기록은 고치지 않았다.
+- [x] 사용자 승인으로 `doc-driven-reviewer-v1` 리뷰(2026-12-08, `1358840..a3fbb1f`): Critical 0, Warning 3, Suggestion 6. 모두 반영했다. W1 concurrent 최소 0.2.2 안내(CHANGELOG·README·사이트·R-QH-29·DC-QH-50), W2 사이트 조회 절 하한 문장, W3 gate `lithent-concurrent` 단계, S1 렌더 횟수 테스트(T-QH-66), S2 CHANGELOG의 내부 ID를 증상 설명으로, S3 README의 `^0.2.0` 표기, S4 이전 인계의 2026-11-18 기록 복원, S5 매트릭스 주석의 Lithent latest 날짜, S6 DC-QH-50의 근거 위치.
+- 기준 테스트: `pnpm test:lithent`, `LITHENT_CORE=concurrent` 실행, `pnpm --filter @stateref/connect-lithent test:ssr`, `node scripts/connector-matrix.mjs lithent`, `pnpm check:packaging`, `pnpm gate`.
+- 종료: 위 명령이 모두 통과하고 네 문서와 client-context 문서가 현행 하한과 맞는다. PR 생성·병합과 npm 게시는 사용자가 정한다.
+
+검증(2026-12-08, Node 24.22.3 / pnpm 9.12.3, 새 작업 공간에서 `pnpm install --frozen-lockfile`, `pnpm build:core`, `pnpm build:sync`):
+
+- Lithent: base DOM 28 통과·4 제외(concurrent 전용), `LITHENT_CORE=concurrent` DOM 32 통과.
+- T-QH-65: `index.ts`를 `c791adf^`로 되돌리면 `connectLithent` 사례가 `not drawn by the sync lane: expected '1' to be '0'`으로 실패하고 대조 사례(직접 `store(renew)`)는 통과했다. 되돌린 뒤 다시 통과했다.
+- 매트릭스 `node scripts/connector-matrix.mjs lithent`: base `1.27.1`(DOM 28·4 제외, SSR 8), latest `1.28.0`(DOM 28·4 제외, SSR 8), concurrent `1.27.1`+`0.3.1`(DOM 32, SSR 8) 6셀 통과.
+- 하한 근거(매트릭스 스크립트의 임시 사본, 실행 뒤 삭제): `1.24.0`·`1.25.1` DOM은 T-QH-51/52의 `follows enabled, display projection and source error recovery` 1건이 실패했다(27 통과·4 제외). `1.25.2`는 28 통과·4 제외. 세 버전 모두 SSR 8 통과.
+- `./sync` 즉시 renew 임시 변경: base DOM 28·4 제외, concurrent DOM 32, SSR 8 모두 통과(되돌림).
+- gate: `npm_config_workspace_concurrency=1 pnpm gate` exit 0, 28단계 모두 통과(build부터 bundle까지). test 단계는 workspace **1,348 통과·4 제외**(Lithent concurrent 전용), SSR 단계 20 통과, packaging의 Lithent 공개 문서 예제 PASS, 성능 bench 통과, core 최소 gzip **4,073 B ≤ 4,100 B**. 전체 로그 `gate.log`는 이 세션의 임시 근거이며 위 명령으로 재현한다.
+- 미션 e2e(M-QH-11 자동, T-QH-57의 Lithent 부분): `pnpm build:examples` 뒤 `examples/e2e`에서 `npx playwright test --config playwright.mission.config.ts --grep Lithent --trace off`, Playwright 1.63.0 Chromium. Lithent base·concurrent 각 8개, **16/16 통과**(`lithent@1.27.1`·`lithent-concurrent@0.3.1`). 다른 프레임워크의 미션과 사람 체험은 실행하지 않았다.
+- 릴리스 미리보기: `node scripts/release.mjs --dry-run`(npm 조회와 pack만)에서 `@stateref/connect-lithent@0.3.0`만 `publish`, 나머지 여덟 패키지는 이미 npm에 있어 `skip`. 게시하지 않았다.
+
+리뷰 반영 뒤 검증(2026-12-08, 같은 환경, `0d57de6`):
+
+- `pnpm gate` exit 0, 29단계 모두 통과. test 단계 workspace **1,350 통과·4 제외**(Lithent base 30·4 제외), 새 `lithent-concurrent` 단계 **34/34**(T-QH-65 포함), SSR 20, core 최소 gzip 4,073 B ≤ 4,100 B.
+- 매트릭스 `node scripts/connector-matrix.mjs lithent`: base `1.27.1`·latest `1.28.0` DOM 30 통과·4 제외, concurrent `1.27.1`+`0.3.1` DOM 34, 세 셀 SSR 8 모두 통과.
+- 하한 아래 임시 셀(T-QH-66 포함, 실행 뒤 삭제): `lithent@1.24.0` DOM 2 실패(T-QH-51/52, T-QH-66 flush 사례), `1.25.2` 30 통과·4 제외, `lithent@1.27.1`+`lithent-concurrent@0.1.3` DOM 2 실패(같은 두 사례), `0.2.2`·`0.3.1` 34 통과. 모든 셀 SSR 8 통과.
+- `pnpm build:docs` 통과(사이트 en/ko 문구 변경).
+
+Files:
+- `CHANGELOG.md` (modified)
+- `docs/sync-query-hooks/DESIGN.md` (modified)
+- `docs/sync-query-hooks/IMPLEMENT.md` (modified)
+- `docs/sync-query-hooks/MANUAL_TEST_CHECKLIST.md` (modified)
+- `docs/sync-query-hooks/REQUIREMENTS.md` (modified)
+- `docs/sync-query-hooks/client-context/DESIGN.md` (modified)
+- `docs/sync-query-hooks/client-context/IMPLEMENT.md` (modified)
+- `docs/sync-query-hooks/client-context/REQUIREMENTS.md` (modified)
+- `examples/lithent/package.json` (modified)
+- `packages/connect-lithent/README.md` (modified)
+- `packages/connect-lithent/package.json` (modified)
+- `packages/connect-lithent/src/index.ts` (modified)
+- `packages/connect-lithent/src/tests/defer-render.test.ts` (added)
+- `packages/connect-lithent/src/tests/renew-timing.test.ts` (added)
+- `pnpm-lock.yaml` (modified)
+- `scripts/connector-matrix.mjs` (modified)
+- `scripts/gate.mjs` (modified)
+- `stateRefDocs/src/pages/Lithent.tsx` (modified)
+- `stateRefDocs/src/pages/Lithent_ko.tsx` (modified)
+
+## 현재 인계 — Lithent `deferRender` (2026-12-08, issue #30)
+
+- 브랜치 `fix/connect-lithent-defer-render`(`main` `1358840`에서 분기). commit: 수정 `c791adf`, 예제·lockfile·문서 `a3fbb1f`, 리뷰 반영 `0d57de6`, 이 검증 기록을 담은 commit이 최신이다. 이전 인계(keepPreviousData, 2026-11-08)의 본문은 git 기록(`a3fbb1f^`)에 있고, 그 마지막 기록만 아래에 옮겨 둔다.
+  - (이전 인계에서 옮김) 2026-11-18: PR #21은 main에 병합됐다(`71bda7f`). 릴리스 준비 PR에서 sync **0.4.0**, 여섯 connector patch(React 19.1.1, Preact 10.5.1, Vue 3.5.1, Svelte 5.1.1, Solid 1.5.1, Lithent 0.2.1)와 DevTools 0.1.1로 버전을 올렸다. connector의 선택적 sync peer는 `^0.3.0 || ^0.4.0`, DevTools는 `^0.3.1 || ^0.4.0`이다. 배포는 수동 Release workflow로 한다([RELEASING](../RELEASING.md)).
+- 완료: 단계 15 전체. `connectLithent`·`connectLithentView`가 바로 renew해 `deferRender` 안의 쓰기가 low lane으로 렌더된다. `lithent` peer `^1.27.1`, `@stateref/connect-lithent` `0.3.0`, 예제·lockfile을 `1.27.1`/`0.3.1`로 맞췄다. `./sync`의 두 microtask는 유지(DC-QH-50).
+- 검증: Lithent base/concurrent/SSR, 매트릭스 6셀, 하한 근거 셀(lithent 1.24.0·1.25.1, concurrent 0.1.3 실패), `pnpm gate` 29단계(새 `lithent-concurrent` 포함), 미션 e2e Lithent 16/16 통과. `doc-driven-reviewer-v1` 리뷰의 Warning 3·Suggestion 6 반영. 상세는 단계 15.
+- 다음: (1) PR 리뷰·병합(사용자가 PR 생성을 승인함). (2) 병합 뒤 [RELEASING](../RELEASING.md) 2절대로 `node scripts/release.mjs --dry-run`으로 `@stateref/connect-lithent@0.3.0`만 `publish`인지 확인하고 Release workflow 실행, GitHub 릴리스는 CHANGELOG 절로 `--latest=false`. (3) issue #30 닫기. (4) M-QH-11의 사람 체크 두 개.
+- 남은 선택 과제(범위 밖): `./sync`의 두 `queueMicrotask(renew)` 정리, CommonJS 진입점 추가 검토(`lithent@1.27.1`의 `require`는 동작). client-context 문서의 Handoff 블록은 2026-12-04 기준으로 남아 있다(이번 요청은 하한 기록만 고쳤다).
+- blockers: 코드·자동 검증에는 없음. PR·게시는 사용자 결정.

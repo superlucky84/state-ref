@@ -1,6 +1,7 @@
 # IMPLEMENT — SyncClient Context 주입 (Provider / provide / setContext)
 
 - 작성일: 2026-12-03
+- 후속(2026-12-08): [issue #30](https://github.com/superlucky84/state-ref/issues/30)의 Lithent `deferRender` 수정으로 `lithent` peer 하한이 `^1.27.1`로 올라가 `1.24.0` 하한 셀을 없앴다([sync-query-hooks IMPLEMENT](../IMPLEMENT.md) 단계 15). 아래 `1.24.0`을 적은 Phase 기록은 당시 결과로 둔다.
 - 상태: Phase 0~5 구현·검증 완료(2026-12-04). `T-CC-01`~`T-CC-23` 및 `connector-matrix` 21셀 전체 통과. 최종 코드 리뷰 대기(Node 24 환경 `pnpm gate` 1회 실행 및 사람 수동 체크 남음).
 - 기준 commit: `b9a3eeb` (`main`)
 - 상위 문서: [sync-query-hooks IMPLEMENT](../IMPLEMENT.md)
@@ -38,7 +39,7 @@
 | T-CC-18 | 경계 케이스 강화: 구버전(`observe` 없는) 공유 client를 Provider에 주입 시 `This sync client has no observe()` 오류 / 2인자 호출에서 명시 `client`가 `null`/`undefined`일 때 오류 / 2인자 호출에서 잘못된 `options`는 기존 `errorSource: 'source'` 표시 유지 / React·Preact에서 `useSyncClient()`로 `mutation`·`invalidate` 실행 | `packages/connect-*/src/tests/` | R-CC-03, R-CC-04, R-CC-08, DC-CC-01, DC-CC-05, DC-CC-10 |
 | T-CC-19 | 멀티 번들 강화(Solid·Vue·Svelte·Lithent): 각 커넥터의 사본 2개 간 Provider/`provide`/`setContext` → Consumer 연결 및 프레임워크 간 심볼 비충돌 확인 | `packages/connect-*/src/tests/` | R-CC-07, DC-CC-04, DC-CC-09 |
 | T-CC-20 | 독립 빌드 멀티 번들 통합: 실제 빌드 산출물(또는 `examples/bundles` 경계 테스트)에서 호스트 번들 Provider → 독립 번들 Consumer 1인자 훅 호출 검증 | `packages/connect-react` 또는 `examples/e2e` | R-CC-07, DC-CC-04 |
-| T-CC-21 | 커넥터 매트릭스(`scripts/connector-matrix.mjs`): React 18/19, Preact 10, Vue 3, Solid 1.9, Svelte 4/5, Lithent `1.24.0`·`1.27.1`·`lithent-concurrent@0.3.1` 전 셀 통과 | `scripts/connector-matrix.mjs` | R-CC-08, R-CC-11, C-CC-05 |
+| T-CC-21 | 커넥터 매트릭스(`scripts/connector-matrix.mjs`): React 18/19, Preact 10, Vue 3, Solid 1.9, Svelte 4/5, Lithent `1.24.0`·`1.27.1`·`lithent-concurrent@0.3.1` 전 셀 통과 (2026-12-08부터 Lithent 셀은 `1.27.1`·`1.28.0`·concurrent `0.3.1`, DC-QH-50) | `scripts/connector-matrix.mjs` | R-CC-08, R-CC-11, C-CC-05 |
 | T-CC-22 | 패키징 및 소비자 타입 검사(`pnpm check:packaging`): 6개 커넥터 `./sync`의 ESM export, `.d.ts` 오버로드 타입 추론(`useSyncQuery(opts)` / `useSyncQuery(client, opts)`), `SyncClientProviderProps`/`SyncClientPluginOptions` strict `node16` 검증 | `scripts/check-packaging.mjs` | R-CC-01, R-CC-10, DC-CC-11, C-CC-05 |
 | T-CC-23 | 문서 및 예제 자동 검증: 6개 커넥터 README와 `stateRefDocs/` 영·한 가이드 갱신 + `scripts/check-doc-examples.mjs`, `scripts/lithent-doc-smoke.mjs`, `pnpm build:docs` 통과 | `packages/connect-*/README.md`, `stateRefDocs/` | R-CC-12, DC-CC-12 |
 | T-CC-24 | 전체 릴리스 게이트(`pnpm gate`) + `C-CC-01`/`C-CC-02` 무변경 diff 확인 + 4종 문서 정합성 점검 | 저장소 전체 | C-CC-01, C-CC-02, C-CC-03, C-CC-05 |

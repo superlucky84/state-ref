@@ -1,7 +1,7 @@
 {
   "type": "module",
   "name": "@stateref/connect-lithent",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "private": false,
   "description": "Lithent state and query view connectors for state-ref",
   "module": "./dist/stateref-connect-lithent.mjs",
@@ -36,7 +36,7 @@
     "url": "https://github.com/superlucky84/state-ref.git"
   },
   "peerDependencies": {
-    "lithent": "^1.24.0",
+    "lithent": "^1.27.1",
     "state-ref": "^3.1.0",
     "@stateref/sync": "^0.3.0 || ^0.4.0"
   },

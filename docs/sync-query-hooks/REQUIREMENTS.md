@@ -1,5 +1,6 @@
 # REQUIREMENTS — 컴포넌트 안에서 쓰는 sync query (관찰자 훅)
 
+- 후속 상태(2026-12-08): [issue #30](https://github.com/superlucky84/state-ref/issues/30)의 Lithent `deferRender` 수정과 `lithent` peer 하한 상향(`^1.27.1`)을 8절·IMPLEMENT 단계 15에 기록했다. 현재 인계는 IMPLEMENT의 마지막 블록을 따른다.
 - 후속 상태(2026-11-08): `keepPreviousData` 단계 9~14 구현·자동 검증 완료. PR #21 리뷰 반영 결과는 IMPLEMENT 단계 12~14를 따른다. 현재 인계는 IMPLEMENT의 마지막 블록을 따른다. 이전 날짜의 결과는 당시 범위를 기록한 이력이다.
 - 작성일: 2026-10-08
 - 상태: 단계 0~7 완료(2026-10-09), PR #17이 main에 병합됨(`8535fb7`). main에서 분기한 `fix/issue-18-shared-sync`의 후속 단계 8도 구현·자동 검증 완료(2026-10-10~11, U-QH-15~17, Draft PR #19). 코드 커밋은 `364d1a3`·`b71b1b6`·`8558e87`이며 최신 결과는 IMPLEMENT의 단계 8 및 진행 기록을 따른다. 사람의 전반적인 사용성 평가는 미수행이고 실제 릴리스·병합은 이번 범위 밖이다.
@@ -150,3 +151,12 @@
 - **R-KP-09** CHANGELOG에 두 비호환 변경(함수 값 해석, errorSource union 확장)을 Breaking으로 표시하고 이관법을 안내한다. 여섯 커넥터 README에 각 프레임워크의 pending && !isPlaceholder 사용법을 직접 적는다. README의 구현 세부는 API 문서로 옮기고 disabled 이력 초기화 차이를 강조한다.
 - 유지: DC-KP-03의 콜백 오류 표시 정책, 명시적 핸들의 값 placeholder 정책. 함수 payload를 오인하는 일괄 경고를 추가하지 않는다. 명시적 반응형 핸들의 callback 지원은 별도 후속 범위로 기록한다.
 - 릴리스 경계: 이 변경은 sync 0.4.0 대상이다. 실제 릴리스 준비 시 여섯 커넥터의 ^0.3.0 peer 범위를 ^0.3.0 || ^0.4.0 등으로 확장하고 소비자/선택적 peer 전체를 함께 확인해야 한다. 현재 PR은 Unreleased 기능/수정이며 패키지 버전 올림·게시를 포함하지 않는다.
+
+
+## 8. Lithent `deferRender` 우선순위와 peer 하한 (2026-12-08, issue #30)
+
+사용자 요청 **U-QH-18**(2026-12-08, [issue #30](https://github.com/superlucky84/state-ref/issues/30)): 브랜치 `fix/connect-lithent-defer-render`의 `deferRender` 수정(`c791adf`)을 마무리하고 이슈를 닫는다. 이슈에 남은 작업을 이 문서 세트(doc-driven-designer-v1)대로 처리한다: 새 lockfile로 설치, Lithent 테스트·concurrent·매트릭스·packaging·gate 실행, 하한 `1.24.0`을 적은 설계 기록의 갱신, `./sync`의 두 `queueMicrotask(renew)` 검토, PR과 `@stateref/connect-lithent@0.3.0` 릴리스 준비.
+
+- **R-QH-28** `lithent-concurrent`에서 `deferRender` 안의 store 쓰기는 `connectLithent`·`connectLithentView`를 거쳐도 직접 `store(renew)` 구독과 같이 low lane으로 렌더된다. 커넥터는 렌더가 읽은 경로가 바뀌면 바로 `renew()`하고, 같은 컴포넌트의 여러 쓰기는 Lithent 큐가 한 렌더로 합친다.
+- **R-QH-29** `lithent` peer 하한은 즉시 renew가 안전한 버전 이상이다. 하한은 `^1.27.1`이고 커넥터 매트릭스의 base 셀도 같은 버전이다. `lithent-concurrent`는 bundler alias로 고르므로 peer가 막지 못한다. 그래서 최소 버전(0.2.2, 검증 셀 0.3.1)을 CHANGELOG·README·사이트에 적는다(2026-12-08 리뷰 W1 반영). 워크스페이스의 Lithent 예제도 하한 이상을 쓴다. 하한 아래(1.24.0·1.25.1)에서 T-QH-51/52가 실패하는 근거를 기록으로 남긴다.
+- 범위 밖: `./sync`의 옵션 전환 뒤 `queueMicrotask(renew)` 두 곳의 변경(DC-QH-50에서 유지로 결정), CommonJS 진입점 추가(DC-QH-38의 ESM 전용 유지), 실제 npm 게시와 PR 병합(병합 뒤 [RELEASING](../RELEASING.md)의 수동 Release workflow로 한다).

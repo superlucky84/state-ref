@@ -41,9 +41,9 @@ export const LithentKo = mount(() => {
       <h2>컴포넌트 안의 서버 조회</h2>
       <p>
         아래 조회 예제는 <code>@stateref/connect-lithent 0.2+</code> 기준입니다.
-        기본·sync 진입점은 ESM import로 사용합니다. Lithent 1.24 이상(1.27.1까지
-        검증)과 sync 0.3 이상을 사용합니다. 앱당 client 하나를 만들어
-        브라우저에서는 <code>SyncClientProvider</code>로 감싸고(SSR{' '}
+        기본·sync 진입점은 ESM import로 사용합니다. Lithent 1.27.1
+        이상(1.28.0까지 검증)과 sync 0.3 이상을 사용합니다. 앱당 client 하나를
+        만들어 브라우저에서는 <code>SyncClientProvider</code>로 감싸고(SSR{' '}
         <code>renderToString</code>은{' '}
         <code>withSyncClient(client, () =&gt; ...)</code> 사용), mounter에서{' '}
         <code>createSyncQuery</code>를 한 번 호출하세요. props는 getter 안에서
@@ -104,11 +104,12 @@ resolve: {
 }`}
       />
       <p>
-        concurrent 0.3.1(및 기본 Lithent 1.24.0 / 1.27.1)으로 검증합니다.
-        helper·SSR·JSX 하위 경로는 바꾸지 마세요. 커넥터는 표시 변경을 렌더러에
-        알리고 화면은 읽은 경로의 변경에 반응합니다. 렌더러의 재시도 제한은
-        그대로입니다. 마운트나 update effect가 실행된 빌드는 값이 섞인 채 커밋될
-        수 있고 옵션 getter도 update callback을 사용합니다. 기존 명시 query는{' '}
+        concurrent는 0.2.2 이상을 사용하세요. 0.3.1(및 기본 Lithent 1.27.1 /
+        1.28.0)으로 검증합니다. helper·SSR·JSX 하위 경로는 바꾸지 마세요.
+        커넥터는 표시 변경을 렌더러에 알리고 화면은 읽은 경로의 변경에
+        반응합니다. 렌더러의 재시도 제한은 그대로입니다. 마운트나 update
+        effect가 실행된 빌드는 값이 섞인 채 커밋될 수 있고 옵션 getter도 update
+        callback을 사용합니다. 기존 명시 query는{' '}
         <code>connectLithentView(query.watchDisplay)</code>로 UI 구독을
         관리하되, 연 쪽에서 load와 dispose를 담당합니다.
       </p>

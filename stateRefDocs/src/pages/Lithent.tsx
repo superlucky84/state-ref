@@ -44,9 +44,9 @@ export const Lithent = mount(() => {
       <h2>Server queries in a component</h2>
       <p>
         These query examples use <code>@stateref/connect-lithent 0.2+</code>.
-        The base and sync entries use ESM imports. Queries need Lithent 1.24 or
-        later (verified up to 1.27.1) and sync 0.3 or later. Create one client
-        per app, wrap the app in <code>SyncClientProvider</code> (or{' '}
+        The base and sync entries use ESM imports. Queries need Lithent 1.27.1
+        or later (verified up to 1.28.0) and sync 0.3 or later. Create one
+        client per app, wrap the app in <code>SyncClientProvider</code> (or{' '}
         <code>withSyncClient(client, () =&gt; ...)</code> for synchronous SSR{' '}
         <code>renderToString</code>), and call <code>createSyncQuery</code> once
         in the mounter. A getter follows live props; a fixed object is enough
@@ -107,14 +107,14 @@ resolve: {
 }`}
       />
       <p>
-        Tested with concurrent 0.3.1 (and base Lithent 1.24.0 / 1.27.1). Keep
-        helper, SSR and JSX subpaths unchanged. The connector reports display
-        changes to the renderer while rendering watched paths. It inherits the
-        renderer's retry limits: builds with mounts or update effects can still
-        commit mixed values. Options getters use an update callback. For an
-        explicit query, <code>connectLithentView(query.watchDisplay)</code>{' '}
-        manages the UI subscription; the query owner still loads and disposes
-        it.
+        Use concurrent 0.2.2 or later; it is tested with 0.3.1 (and base Lithent
+        1.27.1 / 1.28.0). Keep helper, SSR and JSX subpaths unchanged. The
+        connector reports display changes to the renderer while rendering
+        watched paths. It inherits the renderer's retry limits: builds with
+        mounts or update effects can still commit mixed values. Options getters
+        use an update callback. For an explicit query,{' '}
+        <code>connectLithentView(query.watchDisplay)</code> manages the UI
+        subscription; the query owner still loads and disposes it.
       </p>
 
       <h2>Direct watch integration</h2>

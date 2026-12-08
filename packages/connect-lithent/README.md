@@ -1,9 +1,9 @@
 # @stateref/connect-lithent
 
-Lithent state, query views and component-owned sync queries. Use `lithent@^1.24.0` and `state-ref@^3.1.0`; add `@stateref/sync@^0.3.0` for the optional ESM `./sync` entry.
+Lithent state, query views and component-owned sync queries. Use `lithent@^1.27.1` and `state-ref@^3.1.0`; add `@stateref/sync@^0.3.0` for the optional ESM `./sync` entry.
 
 Both the base and `./sync` entries use ESM imports. The query examples below
-use `@stateref/connect-lithent@^0.2.0`. When upgrading from 0.1, replace
+need `@stateref/connect-lithent` 0.2 or later. When upgrading from 0.1, replace
 `account().data.name.value` with `account.data.name.value`.
 
 ## Ordinary state
@@ -162,7 +162,7 @@ For an existing explicit query, call `connectLithentView(query.watchDisplay)` in
 
 Ordinary `state-ref` still works with `watch(renew)` directly. It removes the subscription when a later watched-path notification calls the unmounted component's `renew`, which returns false. Use `connectLithent` to release immediately on unmount. For a sync observer use `createSyncQuery`: bare `observer.watch(renew)` can keep a pending request, polling and ownership alive until another notification.
 
-To use `lithent-concurrent@0.3.1`, install it alongside Lithent and alias only the exact core import in the application bundler:
+To use `lithent-concurrent` (0.2.2 or later; tested with 0.3.1), install it alongside Lithent and alias only the exact core import in the application bundler. No peer range checks the concurrent core, and versions before 0.2.2 can drop a redraw raised during a flush:
 
 ```js
 resolve: {
@@ -170,6 +170,6 @@ resolve: {
 }
 ```
 
-Keep `lithent/helper`, `lithent/ssr` and JSX subpaths unchanged; apply the same core alias on server and client. The connector forwards display changes to the concurrent renderer's version signal while rendering only watched paths. This inherits Lithent's own retry limits: builds with mounts or update effects and exhausted retries can still commit mixed values. A query options getter uses an update callback, so do not describe this integration as React's concurrent snapshot guarantee.
+Keep `lithent/helper`, `lithent/ssr` and JSX subpaths unchanged; apply the same core alias on server and client. The connector forwards display changes to the concurrent renderer's version signal while rendering only watched paths. It renews as soon as a watched path changes, so a store write inside `deferRender` renders at low priority. This inherits Lithent's own retry limits: builds with mounts or update effects and exhausted retries can still commit mixed values. A query options getter uses an update callback, so do not describe this integration as React's concurrent snapshot guarantee.
 
-Run `node scripts/connector-matrix.mjs lithent` from the repository root for the base (`1.24.0`), latest (`1.27.1`) and concurrent (`0.3.1`) cells. The React, Preact, Vue, Solid and Svelte connectors have their own `./sync` entries, described in their READMEs; queries, mutations and SSR are covered in the [sync README](https://github.com/superlucky84/state-ref/blob/main/packages/sync/README.md).
+Run `node scripts/connector-matrix.mjs lithent` from the repository root for the base (`1.27.1`), latest (`1.28.0`) and concurrent (`0.3.1`) cells. The React, Preact, Vue, Solid and Svelte connectors have their own `./sync` entries, described in their READMEs; queries, mutations and SSR are covered in the [sync README](https://github.com/superlucky84/state-ref/blob/main/packages/sync/README.md).
