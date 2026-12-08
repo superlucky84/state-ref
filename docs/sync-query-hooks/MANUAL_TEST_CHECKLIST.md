@@ -1,5 +1,6 @@
 # MANUAL_TEST_CHECKLIST — 컴포넌트 안에서 쓰는 sync query (관찰자 훅)
 
+- 후속 상태(2026-12-08): [issue #30](https://github.com/superlucky84/state-ref/issues/30)의 Lithent `deferRender` 수정 확인 항목 M-QH-11을 마지막 절에 더했다.
 - 후속 상태(2026-11-08): `keepPreviousData` 단계 9~14 구현·자동 검증 완료. PR #21 리뷰 반영 결과는 IMPLEMENT 단계 12~14를 따른다. 현재 인계는 IMPLEMENT의 마지막 블록을 따른다. 이전 날짜의 결과는 당시 범위를 기록한 이력이다.
 - 작성일: 2026-10-08 (단계 0 재검증 결정과 교차 검토 반영)
 - 상태: **M-QH-01~07의 관찰 가능한 결과는 2026-10-09 자동 브라우저 검증 완료.** Playwright Chromium에서 별빛 정비소 65개 시나리오가 통과했다. Lithent SSR 부분은 별도 Node 렌더 매트릭스로 확인했다. 아래 사람의 사용성·재미 평가는 미수행이다.
@@ -149,3 +150,14 @@ M-KP-01~03의 런타임/DOM 판정은 단계 11의 T-KP-01~06 및 React 통합 �
 ### PR #21 후속 자동 검증 근거
 
 T-KP-07/08의 11개 후속 회귀는 단계 12의 수정 전 6 실패·15 통과에서 시작해, 단계 13의 25/25 및 sync 372/372로 검증했다. timing/retry 오류, attach 시점 호환성 오류, 검증 뒤 open 실패, speculative 오류, 복구, pending source 갱신, loaded/initialData/query error 이력 읽기 생략을 포함한다. 단계 14의 fresh gate는 workspace 1,266 통과·기존 2 제외, SSR 15/15로 종료했다. 이 결과는 Node/jsdom과 문서·타입 검사이며 M-KP-04/05의 사람 브라우저 체험으로 표시하지 않는다.
+
+
+## Lithent `deferRender`와 하한 상향 (2026-12-08, issue #30)
+
+### M-QH-11 — 하한 `^1.27.1`의 데모와 `deferRender` 우선순위 (R-QH-28·29, DC-QH-50, T-QH-65)
+
+- [x] **자동** `examples/lithent`가 `lithent@1.27.1`·`lithent-concurrent@0.3.1`로 별빛 정비소의 Lithent base·concurrent 시나리오(T-QH-57)를 통과한다. 2026-12-08, Playwright 1.63.0 Chromium, `--grep Lithent`로 16/16 통과(IMPLEMENT 단계 15). 사람이 확인한 것이 아니다.
+- [ ] **사람** concurrent 데모(`pnpm --filter stateref-example-lithent dev:concurrent`)에서 항목 전환·이름 편집·저장·보조 화면이 이전과 같이 보이고 콘솔 오류가 없다.
+- [ ] **사람** 앱 코드에서 `deferRender(() => { store().n.value = 1; })`로 쓰면 그 값을 `connectLithent`로 읽는 화면이 같은 틱의 sync 갱신보다 늦게, 다음 task에서 바뀐다. 직접 `store(renew)`로 읽는 화면과 같은 순서다.
+
+통과 기준: 자동 항목은 Playwright 결과로, 사람 항목은 실제 브라우저에서 관찰한다. 자동 결과를 사람이 확인한 것으로 표시하지 않는다.

@@ -1,6 +1,7 @@
 # REQUIREMENTS — SyncClient Context 주입 (Provider / provide / setContext)
 
 - 작성일: 2026-12-03
+- 후속(2026-12-08): [issue #30](https://github.com/superlucky84/state-ref/issues/30)의 Lithent `deferRender` 수정으로 `lithent` peer 하한이 `^1.27.1`로 올라가 `1.24.0` 하한 셀을 없앴다([sync-query-hooks DESIGN](../DESIGN.md) DC-QH-50). 아래 `1.24.0`을 적은 Phase 기록은 당시 결과로 둔다.
 - 상태: Phase 0~5 구현 및 자동 검증 완료(2026-12-04). 최종 코드 리뷰 및 사람 수동 확인(`MANUAL_TEST_CHECKLIST.md`) 대기.
 - 기준 commit: `b9a3eeb` (`main`)
 - 상위 문서: [sync-query-hooks REQUIREMENTS](../REQUIREMENTS.md) (`N-QH-05`에서 후속 확장으로 승격)
@@ -29,7 +30,7 @@
 - **U-CC-04** 멀티 번들(`state-ref/shared` 환경 등)에서 호스트 번들만 Provider를 감싸고 하위 독립 번들이 커넥터 사본을 별도로 번들링한 경우에도 같은 프레임워크 런타임 안에서는 Context가 자동으로 연결되게 한다(React/Preact/Solid는 `WeakMap` 기반 공유 레지스트리, Vue/Svelte는 `Symbol.for` 키).
 - **U-CC-05** Vue는 앱 진입점·SSR용 `app.use(SyncClientPlugin, { client })`와 서브트리 격리·테스트용 `provideSyncClient(client)`를 둘 다 제공한다.
 - **U-CC-06** 문서 기반(`doc-driven-designer-v1`)으로 진행하며, 기존 `docs/sync-query-hooks/` 하위의 `client-context/` 디렉토리로 그룹화한다.
-- **U-CC-07** (2026-12-04 추가) Lithent는 최신 릴리스(`lithent@1.27.1`, `lithent-concurrent@0.3.1`) 기준으로 잘 동작하도록 검증·반영한다(기존 `^1.24.0` 호환성도 매트릭스에서 함께 유지).
+- **U-CC-07** (2026-12-04 추가) Lithent는 최신 릴리스(`lithent@1.27.1`, `lithent-concurrent@0.3.1`) 기준으로 잘 동작하도록 검증·반영한다(기존 `^1.24.0` 호환성도 매트릭스에서 함께 유지). (2026-12-08 갱신: U-QH-18로 하한을 `^1.27.1`로 올려 `1.24.0` 셀은 유지하지 않는다.)
 
 ---
 
@@ -53,7 +54,7 @@
 - **R-CC-08 (기존 관찰자 계약 보존)** Context로 주입된 `client`를 사용하는 관찰자 훅은 기존 `R-QH-01`~`R-QH-26`(마운트 시 load, StrictMode/라우트 교체 해제 지연, 동적 key 전환, `keepPreviousData`, `controls`, `ssr: true` 무요청, `observe` 없는 구버전 client 거절, 마운트 중 다른 `client`로 변경 시 거절)을 동일하게 만족한다.
 - **R-CC-09 (React/Preact Hooks 규칙 준수)** React와 Preact의 `useSyncQuery`는 명시 `client` 전달 여부와 무관하게 훅 호출 순서가 일정해야 한다(조건부 `useContext` 호출 금지).
 - **R-CC-10 (무-JSX 순수 TypeScript 빌드 유지)** 모든 커넥터의 `./sync` 진입점은 기존 Vite 라이브러리 빌드(`vite.sync.config.js`, JSX 플러그인 및 `.svelte` 컴파일 없이 순수 `.ts` → ESM + `.d.ts`)로 빌드되고, `pnpm check:packaging`의 strict `node16` 소비자 타입 검사를 통과한다.
-- **R-CC-11 (Lithent 최신 통합)** Lithent의 Context 주입·조회 API가 `lithent@1.27.1`(latest) 및 `lithent@1.24.0`(하한) 기본 빌드, `lithent-concurrent@0.3.1`(latest) 알리아스 빌드, `lithent/ssr` 서버 렌더에서 모두 동작한다.
+- **R-CC-11 (Lithent 최신 통합)** Lithent의 Context 주입·조회 API가 `lithent@1.27.1`(latest) 및 `lithent@1.24.0`(하한) 기본 빌드(2026-12-08 현행: 하한 `1.27.1`·latest `1.28.0`, DC-QH-50), `lithent-concurrent@0.3.1`(latest) 알리아스 빌드, `lithent/ssr` 서버 렌더에서 모두 동작한다.
 - **R-CC-12 (문서 및 예제 갱신)** 여섯 커넥터의 README와 `stateRefDocs/` 영·한 가이드에 Provider/Context 기반 기본 사용법과 명시 `client` override 패턴을 안내하고, 문서 예제가 자동 검증(`scripts/check-doc-examples.mjs`, `scripts/lithent-doc-smoke.mjs`)을 통과한다.
 
 ### 제약

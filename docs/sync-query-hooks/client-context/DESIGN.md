@@ -1,6 +1,7 @@
 # DESIGN — SyncClient Context 주입 (Provider / provide / setContext)
 
 - 작성일: 2026-12-03
+- 후속(2026-12-08): [issue #30](https://github.com/superlucky84/state-ref/issues/30)의 Lithent `deferRender` 수정으로 `lithent` peer 하한이 `^1.27.1`로 올라가 `1.24.0` 하한 셀을 없앴다([sync-query-hooks DESIGN](../DESIGN.md) DC-QH-50). 아래 `1.24.0`을 적은 Phase 기록은 당시 결과로 둔다.
 - 상태: Phase 0~5 구현 및 자동 검증 완료(2026-12-04). 모든 결정(`DC-CC-01`~`12`) 구현 반영 완료.
 - 기준 commit: `b9a3eeb` (`main`)
 - 상위 문서: [sync-query-hooks DESIGN](../DESIGN.md)
@@ -35,7 +36,7 @@
 | `@stateref/connect-vue` | [`packages/connect-vue/src/sync.ts`](../../../packages/connect-vue/src/sync.ts) | `state-ref`, `vue`, `@stateref/sync` | `vue: ^3.2.0` |
 | `@stateref/connect-solid` | [`packages/connect-solid/src/sync.ts`](../../../packages/connect-solid/src/sync.ts) | `state-ref`, `solid-js`, `solid-js/web`, `@stateref/sync` | `solid-js: ^1.9.1` |
 | `@stateref/connect-svelte` | [`packages/connect-svelte/src/sync.ts`](../../../packages/connect-svelte/src/sync.ts) | `state-ref`, `svelte`, `svelte/store`, `@stateref/sync` | `svelte: ^4.0.0 \|\| ^5.0.0` |
-| `@stateref/connect-lithent` | [`packages/connect-lithent/src/sync.ts`](../../../packages/connect-lithent/src/sync.ts) | `lithent`, `state-ref`, `@stateref/sync` | `lithent: ^1.24.0` |
+| `@stateref/connect-lithent` | [`packages/connect-lithent/src/sync.ts`](../../../packages/connect-lithent/src/sync.ts) | `lithent`, `state-ref`, `@stateref/sync` | `lithent: ^1.24.0` (2026-12-08부터 `^1.27.1`, DC-QH-50) |
 
 ---
 
@@ -118,7 +119,7 @@
     - **`withSyncClient<R>(client: SyncClient, render: () => R): R`**: 시작부에서 `if (!client)`를 검사해 nullish `client`는 즉시 `DC-CC-03` 오류를 던지고, 정상 `client`만 `globalThis[SYNC_CLIENT_STACK_SYMBOL]` 스택에 push/pop(`try/finally`)해 동기 렌더 중 mounter가 즉시 `client`를 읽게 한다. `renderToString(withSyncClient(client, () => h(App, {})))`로 요청별 SSR 격리와 첫 draw 캐시 읽기를 보장한다.
     - **`useSyncClient(): () => SyncClient`**: Lithent의 mounter 평가 순서 특성상 접근자 함수(`connectLithent`와 동일 관례)로 제공한다. `withSyncClient` 스코프 안에서는 mounter 시점에 즉시 해결되고, `<SyncClientProvider>` 하위 CSR에서는 `mountReadyCallback` 시점에 해결된다(마운트 이전 조기 호출 시 전용 안내 오류, 미주입 시 `DC-CC-03` 오류).
     - **`createSyncQuery(options)`**: `withSyncClient` 스택 최상단에 `client`가 있으면 mounter 시점에 즉시 바인딩(CSR·SSR 공용)한다. 스택이 비어 있으면: 서버(`typeof window === 'undefined'`)에서는 즉시 `DC-CC-03` 오류를 던지고, 브라우저에서는 `followDisplayRef` 기반 지연 바인딩을 반환한 뒤 `mountReadyCallback`에서 `SyncClientProvider`를 찾아 `client.observe` + `mountCallback(setOptions)` + `connectLithentView`를 연결한다(미발견 시 `DC-CC-03` 오류).
-    - **버전 검증**: 워크스페이스 및 `scripts/connector-matrix.mjs`에서 최신 `lithent@1.27.1`과 `lithent-concurrent@0.3.1`을 기본 검증 대상으로 두고, `lithent@1.24.0` 하한 호환성 셀도 함께 유지한다.
+    - **버전 검증**: 워크스페이스 및 `scripts/connector-matrix.mjs`에서 최신 `lithent@1.27.1`과 `lithent-concurrent@0.3.1`을 기본 검증 대상으로 두고, `lithent@1.24.0` 하한 호환성 셀도 함께 유지한다. (2026-12-08 갱신: 하한 `^1.27.1`로 1.24.0 셀을 없앴다. 매트릭스는 base `1.27.1`·latest `1.28.0`·concurrent `1.27.1`+`0.3.1`, DC-QH-50.)
   - **검증**: `T-CC-16`, `T-CC-17`, `T-CC-18`, `T-CC-19`, `T-CC-21`.
 
 - [x] **DC-CC-10 — `observe` 없는 구버전 `SyncClient` 검증 순서 (확정, R-CC-08, R-QH-16)**
