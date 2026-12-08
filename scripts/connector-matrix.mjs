@@ -47,8 +47,9 @@ const common = {
 
 /**
  * `min` is the newest release of the lower supported major (what the
- * workspace tests today), `latest` is npm's `latest` tag as of 2026-09-29,
- * and `floor`, where present, is the oldest release the peer range admits.
+ * workspace tests today), `latest` is npm's `latest` tag as of 2026-09-29
+ * (Lithent's as of 2026-12-08), and `floor`, where present, is the oldest
+ * release the peer range admits. Lithent's `base` cell is its floor.
  * See docs/connectors/DESIGN.md, DC-CN-01.
  */
 const matrix = {

@@ -13,11 +13,14 @@
 
 ### Changed
 
-- Raise the `lithent` peer range from `^1.24.0` to `^1.27.1`. The microtask
-  worked around a Lithent flush that dropped a renew raised for a component
-  already drawn in the same flush (fixed in `lithent@1.25.2`). Without it,
-  older cores lose that update (T-QH-51/52). The matrix base cell is now
-  `1.27.1` and the latest cell `1.28.0`.
+- Raise the `lithent` peer range from `^1.24.0` to `^1.27.1`. With
+  `lithent-concurrent`, use 0.2.2 or later (tested with 0.3.1); it is chosen
+  by a bundler alias, so no peer range checks it. The microtask worked around
+  a Lithent flush that dropped a renew raised for a component already drawn
+  in the same flush, fixed in `lithent@1.25.2` and `lithent-concurrent@0.2.2`.
+  On older cores that redraw is lost: for example, a query view can keep
+  showing the previous result after its options change. The matrix base cell
+  is now `1.27.1` and the latest cell `1.28.0`.
 
 ## @stateref/connect-react 19.2.0
 
