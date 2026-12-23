@@ -282,6 +282,11 @@ const steps = [
     args: ['packages/state-ref/test/shared-bundle.mjs'],
   },
   {
+    name: 'eslint-rule',
+    cmd: 'node',
+    args: ['packages/state-ref/test/eslint-rule.mjs'],
+  },
+  {
     name: 'sync-bundle',
     cmd: 'node',
     args: ['packages/sync/test/sync-bundle.mjs'],

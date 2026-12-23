@@ -31,6 +31,17 @@ If React draws nothing where a value should be:
   unless run with `--conditions=development`), and neither does a ref inside
   `<title>` (React 19) or one passed through `React.Children.map` / `toArray`.
 
+If a condition or comparison always gives the same answer:
+- A ref is always truthy and never equals `null` or a value. TypeScript accepts
+  `if (ref.on)`, `ref.nil === null` and `filter(x => x.done)`; write
+  `ref.on.value`, `ref.nil.value`, `x.done.value`.
+- Asking whether a ref is there is correct: `if (refs[index])`, `if (field)` for
+  an optional field.
+- Do not delete such a condition as unnecessary: the missing `.value` is the bug.
+- `state-ref/eslint` finds these. If the project already uses typescript-eslint
+  with type information, suggest adding `stateRef.configs.recommended` to the
+  `extends` of the config that sets `projectService`.
+
 If a React component renders one more time than expected on mount:
 - Expected: the connector renders twice on mount to collect dependencies.
 

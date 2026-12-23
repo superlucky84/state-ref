@@ -26,6 +26,10 @@ const menuData: MenuSection[] = [
         link: '/guide/devtools',
       },
       {
+        text: { en: 'ESLint Rule', ko: 'ESLint 규칙' },
+        link: '/guide/eslint-rule',
+      },
+      {
         text: { en: 'GitHub', ko: 'GitHub' },
         link: 'https://github.com/superlucky84/state-ref',
         external: true,

@@ -157,6 +157,7 @@ export const increment = () => {
 - Helpers: `import { lens, copyable, cloneDeep } from 'state-ref'`
 - Drafts: `import { createDraft } from 'state-ref/draft'`
 - Batch: `import { batch } from 'state-ref/batch'`
+- Lint rule for a forgotten `.value` (`eslint.config.mjs`, needs typescript-eslint): `import stateRef from 'state-ref/eslint'`
 - Shared across bundles: `import { ensureShared, provideShared, sharedWatch, isProvided, isReady, whenReady } from 'state-ref/shared'`
 - React: `import { connectReact, connectReactView } from '@stateref/connect-react'`
 - Preact: `import { connectPreact, connectPreactView } from '@stateref/connect-preact'`

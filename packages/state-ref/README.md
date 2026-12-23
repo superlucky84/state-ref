@@ -552,6 +552,49 @@ State-ref 3.3.0 supports optional, read-only debugging through `@stateref/devtoo
 
 See the [setup and cleanup guide](../devtools/README.md) and the documentation site's **Getting Started → DevTools** pages ([English source](../../stateRefDocs/src/pages/DevTools.tsx), [한국어 원문](../../stateRefDocs/src/pages/DevTools_ko.tsx)). After building the workspace, `pnpm dev:devtools` opens a six-step local walkthrough. The tools support masking and bounded recording, and do not provide state editing, time travel or a Redux DevTools adapter.
 
+## ESLint rule
+
+A stateRef is an object, so `if (ref.on)` is true even when `on` is `false`, and TypeScript accepts it. The rule `no-bare-ref` in `state-ref/eslint` reports a ref used where only its value makes sense:
+
+| Reported | Write instead |
+| --- | --- |
+| `if (ref.on)`, `!ref.on`, `ref.name \|\| 'x'`, `ref.nil ?? 'x'` | `if (ref.on.value)` |
+| `ref.nil === null`, `switch (ref.nil) { case null: }`, `typeof ref.name === 'string'`, `Array.isArray(ref.tags)` | `ref.nil.value === null` |
+| `[...ref.items].filter(item => item.done)`, also `some`, `every` and `find` | `item => item.done.value` |
+| `` `${ref.name}` ``, `String(ref.name)`, `text += ref.name` | `` `${ref.name.value}` `` |
+| `<p>{ref.name}</p>`, `<button disabled={ref.on} />` | `<p>{ref.name.value}</p>` |
+
+Passing a ref to a component or a function, asking whether a ref is there at all (`if (props.field)`, `if (refs[index])`) and comparing two refs are not reported.
+
+The rule reads types, so it needs [typescript-eslint](https://typescript-eslint.io) and a flat config:
+
+```sh
+npm i -D eslint typescript-eslint
+```
+
+```js
+// eslint.config.mjs
+import { defineConfig } from 'eslint/config';
+import tseslint from 'typescript-eslint';
+import stateRef from 'state-ref/eslint';
+
+export default defineConfig({
+  files: ['**/*.ts', '**/*.tsx'],
+  extends: [tseslint.configs.base, stateRef.configs.recommended],
+  languageOptions: { parserOptions: { projectService: true } },
+});
+```
+
+Add `stateRef.configs.recommended` to the `extends` of the config that sets `projectService`, as above, so the rule runs only on files that have types. `defineConfig` needs ESLint 9.22; before that, `tseslint.config` from typescript-eslint takes the same argument.
+
+Each report carries an editor suggestion that adds `.value`. `eslint --fix` does not apply it, because it changes what the code does.
+
+- Tested with ESLint 8.57, 9 and 10 and TypeScript 4.8 to 6.0. typescript-eslint does not support TypeScript 7 yet; a TypeScript 7 project has to [install TypeScript 6 next to it](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-60) for linting.
+- Without `strictNullChecks`, an optional ref and a ref have the same type. The rule then reports only paths under a ref (`ref.on`), not a variable that is a ref itself.
+- A store imported from a built `.d.ts` file is recognized only if its type is written out by name. TypeScript spells an inferred type out in full there, so a shared store package should annotate what it exports: `export const watchUser: Watch<User> = createStore(user)`.
+- A function that returns `refs[index]` needs `| undefined` in its return type, or the compiler option `noUncheckedIndexedAccess`. Otherwise its type says the ref is always there, and `if (find(id))` is reported.
+- `.vue` and `.svelte` files are not checked, and neither are component props, such as Solid's `<Show when={ref.on}>`.
+
 ## Acknowledgements
 
 I would like to extend my gratitude to the following people and projects:

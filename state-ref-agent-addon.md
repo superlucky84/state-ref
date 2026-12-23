@@ -225,6 +225,7 @@ IMPORT PATHS:
 - Drafts: `import { createDraft } from 'state-ref/draft'`
 - Shared across bundles: `import { ensureShared, provideShared, sharedWatch, isProvided, isReady, whenReady } from 'state-ref/shared'`
 - Batch: `import { batch } from 'state-ref/batch'`
+- Lint rule for a forgotten `.value` (`eslint.config.mjs`, needs typescript-eslint): `import stateRef from 'state-ref/eslint'`
 - React: `import { connectReact, connectReactView } from '@stateref/connect-react'`
 - Preact: `import { connectPreact, connectPreactView } from '@stateref/connect-preact'`
 - Vue: `import { connectVue, connectVueView } from '@stateref/connect-vue'`
