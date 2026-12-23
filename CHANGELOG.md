@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## state-ref 3.4.0
 
-### state-ref
+### Added
 
 - Warn in development builds when React is given a stateRef instead of its
   value (`<p>{ref.user.name}</p>`), which used to draw nothing without a word:
