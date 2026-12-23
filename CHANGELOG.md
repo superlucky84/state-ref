@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## state-ref 3.5.1
 
-### state-ref
+Documentation only; no code change.
 
 - Add adoption recipes to the AI agent skill and add-on
   (`dist/skills/state-ref/examples/adoption-recipes.md`): complete files that
@@ -10,7 +10,7 @@
   and `createDraft`. They cover opening the form, sending only the changed
   fields as a `PATCH`, settling same-field conflicts, binding the view, and
   keeping the app's own query library in step. The files are type-checked and
-  tested in each framework. No runtime code changes.
+  tested in each framework.
 
 ## state-ref 3.5.0
 
