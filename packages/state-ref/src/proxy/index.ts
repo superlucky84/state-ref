@@ -7,6 +7,7 @@ import { collector } from '@/connectors/collector';
 import { runBatch } from '@/connectors/runner';
 import { REF_CONNECTION, REF_IDENTITY } from '@/internal/ref-connection-key';
 import { diagnosticWrite } from '@/internal/devtools';
+import { diagnosticRender } from '@/internal/devtools-render';
 import type { Run, WithRoot, StoreRenderList, RefWrite } from '@/types';
 
 export type ProxyContext = {
@@ -180,6 +181,7 @@ const PROXY_HANDLER: ProxyHandler<ProxyTarget> = {
        * When accessing "iterator" from a proxy
        */
       if (prop === Symbol.iterator) {
+        if (__STATE_REF_DEVTOOLS__) diagnosticRender(x.s, t.p, t.g);
         return function* () {
           const iterableValue = l.get(x.v);
           if (x.r || x.d) void (childProxy(t, 'length') as any).value;

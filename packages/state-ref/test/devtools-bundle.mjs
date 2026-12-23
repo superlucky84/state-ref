@@ -136,6 +136,15 @@ if (process.argv[2] === 'development') {
   const core = readFileSync(join(packageRoot, 'dist/state-ref.mjs'), 'utf8');
   assert.ok(!core.includes('state-ref.diagnostics'));
   assert.ok(!core.includes('TextEncoder'));
+  // The JSX warning names React internals; only the development core may.
+  for (const ext of ['mjs', 'cjs', 'umd.js', 'development.mjs']) {
+    const built = readFileSync(join(packageRoot, 'dist/state-ref.' + ext));
+    assert.equal(
+      built.includes('reconcileChildFibers'),
+      ext === 'development.mjs',
+      ext
+    );
+  }
   const esbuild = createRequire(require.resolve('vite'))('esbuild');
   for (const name of [
     'state-ref.mjs',

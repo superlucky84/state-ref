@@ -1,5 +1,16 @@
 # Changelog
 
+## state-ref 3.4.0
+
+### Added
+
+- Warn in development builds when React is given a stateRef instead of its
+  value (`<p>{ref.user.name}</p>`), which used to draw nothing without a word:
+  `Got a stateRef at "user.name" in JSX. React cannot draw it: read it with
+  ".value".` It covers client and server rendering in React 18 and 19, and refs
+  from drafts and `@stateref/sync`, once per path and store. Passing a ref to a
+  component stays silent. Production builds are unchanged.
+
 ## @stateref/connect-lithent 0.3.0
 
 ### Fixed
