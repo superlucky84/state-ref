@@ -22,6 +22,15 @@ If a UI write does nothing (store unchanged):
 2. Vue: look for `Set operation on key ... failed: target is readonly` in the console.
 3. Solid / Svelte runes: a `TypeError` about a frozen object means the same thing.
 
+If React draws nothing where a value should be:
+- Check for a ref rendered without `.value` first: write
+  `{ref.user.name.value}`, not `{ref.user.name}`.
+- Development builds usually name the path in the console: `Got a stateRef at
+  "user.name" in JSX. React cannot draw it: read it with ".value".`
+- No warning does not rule it out. Production builds never warn (Node picks one
+  unless run with `--conditions=development`), and neither does a ref inside
+  `<title>` (React 19) or one passed through `React.Children.map` / `toArray`.
+
 If a React component renders one more time than expected on mount:
 - Expected: the connector renders twice on mount to collect dependencies.
 

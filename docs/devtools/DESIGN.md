@@ -67,6 +67,22 @@
   - 실제 recorder에도 같은 workload를 적용한다. 패널 표시 중에는 별도 Chromium fixture에서 입력→DOM 반영 p95 **100 ms** 이내를 목표로 한다(기록 200개·한 화면 최대 100행, 21회). 기기·브라우저를 기록하고 prototype의 no-op listener 수치와 혼용하지 않는다.
   - 10,000회 쓰기에서 DC-DT-07의 queue/history/Preview 한도와 gap 복구, 20회 수명 반복 뒤 남은 source/listener/DOM 0을 검사한다. byte 한도를 heap 상한으로 오해하지 않으며 GC/heap 증거는 Phase 5/6 및 M-DT-06에 남긴다.
   - 검증: T-DT-00/08/10/13, M-DT-06. 초과하면 구현을 줄이고 재측정한다. 조용히 cap을 올리지 않는다.
+- [x] **DC-DT-13 JSX에 놓인 ref 경고 — 개발 코어가 연결 없이 직접 낸다. 이슈 [#32](https://github.com/superlucky84/state-ref/issues/32) 1절의 일부, 2026-12-23 결정.**
+  - `<p>{ref.user.name}</p>`는 React에서 오류 없이 빈 화면이 된다. 개발 코어가 경로를 담은 `console.warn`을 스토어·경로마다 한 번 낸다. DevTools 연결이나 recorder와 무관하고 이벤트를 만들지 않는다. 구현은 `internal/devtools-render.ts`.
+  - **stack 수집 금지의 예외다.** React가 ref를 그리려는 것인지 넘겨받기만 한 것인지는 누가 읽었는지로만 구분된다. 그래서 `Symbol.iterator`를 읽을 때 stack을 만들어 React 내부 함수 이름과 비교하고 버린다. 저장하거나 이벤트에 싣지 않는다. 쓰기와 `.value` 읽기에서는 만들지 않는다.
+  - React가 함수 이름을 바꾸면 경고가 사라질 뿐 앱 동작은 바뀌지 않는다. 이름은 React 18.0~19.3에서 확인했고, 버전별 stack은 `tests/core/render-warning.ts`에 고정했다.
+  - 경고하지 않는 경우: `React.Children.map`/`toArray`를 거친 ref, React 19의 `<title>`, Preact 서버 렌더링. Preact 클라이언트, Vue의 `h()`, Solid 클라이언트, Lithent는 이미 예외를 던진다.
+  - 비용(Node 24.19.0, jsdom, 1,000행 재렌더, 11회 median의 3라운드 최솟값, 변경 전 → 후):
+
+    | 경우 | React 19.3.1 | React 18.3.1 |
+    |---|---|---|
+    | ref를 `children`으로 전달 | 6.6 → 6.4 ms | 5.2 → 19.6 ms |
+    | ref를 prop으로 전달 | 5.6 → 6.1 ms | 3.9 → 3.8 ms |
+    | `.value` 누락 | 6.3 → 7.7 ms | 8.0 → 8.5 ms |
+    | `[...ref.list]` 순회 | 4.8 → 4.9 ms | 4.1 → 4.3 ms |
+
+    React 18은 엘리먼트를 만들 때도 iterator를 읽어 `children` 전달에만 비용이 남는다.
+  - 크기: production core 4,044 B로 산출물이 바이트까지 같다. 개발 core 6,981 B, cap 7,000 B(DC-PERF-04) 유지. 남은 여유가 19 B이므로 다음 개발 전용 진단은 cap을 먼저 결정해야 한다.
 
 ## 2. 구조와 책임
 
@@ -82,7 +98,7 @@ flowchart LR
 
 | 계층 | 책임 | 하지 않는 일 |
 |---|---|---|
-| 코어 producer/bridge | commit·구독 실행·해제 시점 계측, 현재 snapshot, 미연결 fast path | 이력 UI, 값 편집, stack 수집, 원격 전송 |
+| 코어 producer/bridge | commit·구독 실행·해제 시점 계측, 현재 snapshot, 미연결 fast path | 이력 UI, 값 편집, stack 수집(DC-DT-13의 경고 판정만 예외), 원격 전송 |
 | recorder | session ID, bounded history, Preview·마스킹·필터, 진단 상태, 수명 | 새 앱 구독 생성, store/query 소유권 획득 |
 | Sync adapter | client별 초기 snapshot과 두 이벤트 스트림 연결 | cache warm-up, refetch, mutation 재실행 |
 | panel | 현재 상태·이력·구독·Sync 탭과 검색·pause·clear | 앱 상태 수정, 스토어 복원, 서버 작업 실행 |
