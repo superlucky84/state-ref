@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## state-ref 3.5.0
 
-### state-ref
+### Added
 
 - Add `state-ref/eslint` with the rule `no-bare-ref`. It reports a stateRef
   used as its value: in conditions (`if (ref.on)`, always true), comparisons
