@@ -17,6 +17,7 @@ Additional materials (optional):
 - reference/shared-across-bundles.md - one store or sync client for separately built bundles
 - reference/server-sync.md - `@stateref/sync` queries and saves (only if installed)
 - examples/ (quick examples)
+- examples/adoption-recipes.md - copy-ready files that move one form of an existing React, Vue or Svelte app onto `@stateref/sync` + `createDraft`
 
 ## Activation Condition (Read First)
 
@@ -46,6 +47,7 @@ If `state-ref` is **not** installed, use the project's existing conventions. Do 
 - Several writes, one notification: `batch(() => { ... })` from `state-ref/batch`.
 - Separately built bundles on one page: `state-ref/shared`. A value no bundle owns (a sync client): `ensureShared(name, create)` in every bundle. A store one bundle fills: that bundle calls `provideShared`, the others use `sharedWatch` and check `isReady(ref)` before reading - see reference/shared-across-bundles.md.
 - Server data: if `@stateref/sync` is installed, components read queries with their connector's `./sync` hook (`useSyncQuery` for React, Preact, Vue; `createSyncQuery` for Solid, Svelte, Lithent), which loads on mount and releases on unmount. Stores and services that own a query use `client.query`. Save with `capture()` / `client.mutation().run` - see reference/server-sync.md and reference/framework-connectors.md.
+- A form over server data that is read again while the user types (a refetch overwrites input, changed fields tracked by hand, two people editing one record): copy the files of examples/adoption-recipes.md. Convert that one view only; the app's other queries stay on the library they use.
 - Combine watches with `combineWatch([watch1, watch2] as const)`.
 - Derive values with `createComputed([watches], callback)`.
 - Use `copyable()` for manual copy-on-write updates.

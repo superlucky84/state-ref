@@ -10,6 +10,8 @@ on:
     branches: [main]
     paths:
       - 'stateRefDocs/**'
+      # The add-on page shows the block of this file.
+      - 'state-ref-agent-addon.md'
       - 'scripts/deploy-docs.mjs'
       - '.github/workflows/deploy-docs.yml'
   # A manual run from the Actions tab, for a deploy with no docs change.

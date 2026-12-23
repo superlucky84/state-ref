@@ -123,6 +123,12 @@ switch (result.kind) {
 - `onReject: 'remove'` drops unchanged submitted edits on a confirmed rejection.
 - An unlinked `run(input)` never touches resource edits.
 
+A form that sends only its changed fields keeps the edits in a `createDraft` and
+links the save without a submission:
+`run(patch, { links: [{ query, accept: { kind: 'refetch' } }] })`, then
+`draft.reset()` on success. Complete files, including conflicts:
+`examples/adoption-recipes.md`.
+
 ## Showing "saving..."
 
 - Query side: `account.status.pending.value > 0` - a linked WRITE is running
@@ -144,6 +150,9 @@ switch (result.kind) {
 - Do not start a second linked save on the same query before the first settles
   (it throws "A linked operation is already pending for this query."); await the
   first result and capture again.
+- `load()` and `refetch()` on that query are refused too until the WRITE has
+  ended. Code that may open a query during a save waits for
+  `status.pending.value === 0` first; the `./sync` hooks do this themselves.
 - Do not use `retry` without an `idempotencyKey` the server honours.
 - Do not treat every thrown error as a rejection: only `MutationRejectedError`
   produces `rejected`; anything else (or an abort) is `unknown`.

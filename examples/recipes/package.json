@@ -1,0 +1,33 @@
+{
+  "type": "module",
+  "name": "stateref-example-recipes",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The code of the adoption recipes in skills/state-ref/examples/adoption-recipes.md",
+  "scripts": {
+    "typecheck": "tsc --noEmit && vue-tsc --noEmit -p tsconfig.vue.json && svelte-check --tsconfig ./tsconfig.svelte.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@stateref/connect-react": "workspace:*",
+    "@stateref/connect-svelte": "workspace:*",
+    "@stateref/connect-vue": "workspace:*",
+    "@stateref/sync": "workspace:*",
+    "@tanstack/react-query": "^5.90.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "state-ref": "workspace:*",
+    "svelte": "^5.57.1",
+    "vue": "^3.5.10"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^4.0.4",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "@vitejs/plugin-vue": "^5.1.4",
+    "babel-plugin-react-compiler": "^1.0.0",
+    "svelte-check": "^4.3.0",
+    "vue-tsc": "^2.1.6"
+  }
+}

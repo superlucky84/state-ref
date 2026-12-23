@@ -36,7 +36,9 @@ editor.discard(); // close the session and release subscriptions
   atomic field. Functions, `Date`, `Map` and mutating an object obtained through
   `.value` are rejected.
 - `apply()` only updates the local source. It never talks to a server; for
-  that, use `@stateref/sync` (see `server-sync.md`).
+  that, use `@stateref/sync` (see `server-sync.md`). A form that saves
+  `changes()` to a server does not call `apply()` at all: see
+  `examples/adoption-recipes.md`.
 
 ## `batch` - one notification pass for several writes (`state-ref/batch`)
 

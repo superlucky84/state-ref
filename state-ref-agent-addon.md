@@ -219,6 +219,40 @@ CODING GUIDELINES:
     - One way per name; only the owner fetches into a provided store
     - Details: node_modules/state-ref/dist/skills/state-ref/reference/shared-across-bundles.md
 
+14. ADOPTING IN ONE FORM (needs `@stateref/sync`)
+    - For one form or editor view of an existing React, Vue or Svelte app
+      where a refetch overwrites what the user typed, changed fields are
+      tracked by hand, or two people edit one record. Convert that view only;
+      other queries stay on the library they use
+    - Copy the tested files instead of writing them from memory:
+      node_modules/state-ref/dist/skills/state-ref/examples/adoption-recipes.md
+    - Recipe 1, open: in an effect `client.query(...)`, `await query.load()`,
+      `const draft = createDraft(query.ref)`; on cleanup `draft.discard()`
+      and `query.dispose()`. `load()` is refused while a save of that record
+      runs: wait until `query.status.pending.value` is 0 (a form can be closed
+      and opened again during its save). In `queryFn` fill nested objects the
+      API may leave out; an input cannot write below a missing one
+    - Inputs write to `draft.ref` only. Background reads update untouched
+      fields and keep edited ones
+    - Recipe 2, save: build the PATCH from `draft.changes()` (`path`,
+      `after.value`) and run it with
+      `{ links: [{ query, accept: { kind: 'refetch' } }] }`. On `success` call
+      `draft.reset()`; after any other result `await query.refetch()`, which
+      settles an unknown outcome. Lock the inputs meanwhile. If
+      `query.status.pending.value > 0` another form is saving: do not `run`
+    - Never call `draft.apply()` in this flow: it leaves the draft clean, and
+      a retry after a refused save would send an empty patch
+    - Recipe 3, conflicts: list `draft.changes()` where `conflict` is true,
+      show `source.value` and `after.value`, settle with
+      `draft.resolve(change, 'source')` or the recipe's `keepMine(draft,
+      change)`, and keep Save disabled while
+      `draft.status.conflicts.value > 0`
+    - Recipe 4, view: bind `draft.watch` and `draft.watchStatus` with
+      `connectReact`, `connectVue` or `connectSvelteRunes` in a child
+      component keyed by the opened form
+    - Recipe 5, other views on TanStack Query, SWR and the like: after every
+      save invalidate the record there too
+
 IMPORT PATHS:
 - Core: `import { createStore, createStoreManualSync, combineWatch, createComputed } from 'state-ref'`
 - Helpers: `import { lens, copyable, cloneDeep } from 'state-ref'`

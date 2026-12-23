@@ -100,6 +100,20 @@ if (!result.ok && result.reason === 'conflict') {
 }
 ```
 
+## Applying a draft before its changes are saved
+
+```ts
+// BAD - apply() leaves the draft clean, so a retry after a refused save sends {}
+editor.apply();
+await save.run(patchOf(editor.changes()), links);
+
+// GOOD - keep the edits in the draft until the server has them
+const result = await save.run(patchOf(editor.changes()), links);
+if (result.kind === 'success') editor.reset(); // shows what the server kept
+```
+
+Complete files: `examples/adoption-recipes.md`.
+
 ## Expecting a query edit to save (`@stateref/sync`)
 
 ```ts
