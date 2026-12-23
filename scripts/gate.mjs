@@ -228,6 +228,11 @@ const steps = [
     args: ['scripts/check-doc-examples.mjs'],
   },
   {
+    name: 'recipes',
+    cmd: 'node',
+    args: ['scripts/check-recipes.mjs'],
+  },
+  {
     // The F2 support table cites the tests that back each row. A renamed or
     // deleted test would leave the citation pointing at nothing and the table
     // still reading as if everything were fine (DC8-6-03).

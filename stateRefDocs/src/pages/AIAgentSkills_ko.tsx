@@ -63,6 +63,20 @@ export const AIAgentSkillsKo = () => (
         setter). 선택한 객체를 직접 바꾸지 않기
       </li>
       <li>
+        기존 React, Vue, Svelte 앱의 폼 하나를{' '}
+        <code class="text-sm">@stateref/sync</code>와{' '}
+        <code class="text-sm">createDraft</code>로 옮길 때는{' '}
+        <a
+          href="https://github.com/superlucky84/state-ref/blob/main/skills/state-ref/examples/adoption-recipes.md"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-blue-600 dark:text-blue-400 hover:underline"
+        >
+          도입 레시피
+        </a>
+        의 파일을 복사해 사용
+      </li>
+      <li>
         편집 후 확정하는 화면에는 <code class="text-sm">createDraft</code>, 여러
         쓰기를 묶을 때는 <code class="text-sm">batch</code> 사용
       </li>

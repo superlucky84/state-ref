@@ -65,6 +65,19 @@ export const AIAgentSkills = () => (
         a selection or the setter), never by mutating a selected object
       </li>
       <li>
+        Move one form of an existing React, Vue or Svelte app onto{' '}
+        <code class="text-sm">@stateref/sync</code> and{' '}
+        <code class="text-sm">createDraft</code> by copying the files in{' '}
+        <a
+          href="https://github.com/superlucky84/state-ref/blob/main/skills/state-ref/examples/adoption-recipes.md"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-blue-600 dark:text-blue-400 hover:underline"
+        >
+          the adoption recipes
+        </a>
+      </li>
+      <li>
         Use <code class="text-sm">createDraft</code> for edit-then-commit UIs
         and <code class="text-sm">batch</code> for grouped writes
       </li>

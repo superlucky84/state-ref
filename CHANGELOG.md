@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### state-ref
+
+- Add adoption recipes to the AI agent skill and add-on
+  (`dist/skills/state-ref/examples/adoption-recipes.md`): complete files that
+  move one form of an existing React, Vue or Svelte app onto `@stateref/sync`
+  and `createDraft`. They cover opening the form, sending only the changed
+  fields as a `PATCH`, settling same-field conflicts, binding the view, and
+  keeping the app's own query library in step. The files are type-checked and
+  tested in each framework. No runtime code changes.
+
 ## state-ref 3.5.0
 
 ### Added
