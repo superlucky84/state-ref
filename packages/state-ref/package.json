@@ -1,7 +1,7 @@
 {
   "type": "module",
   "name": "state-ref",
-  "version": "3.4.0",
+  "version": "3.5.0",
   "private": false,
   "publishConfig": {
     "access": "public",
@@ -13,7 +13,7 @@
   "module": "./dist/state-ref.mjs",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && vite build --config vite.plugin.config.js && vite build --config vite.draft.config.js && vite build --config vite.batch.config.js && vite build --config vite.shared.config.js && vite build --config vite.devtools.config.js && vite build --config vite.development.config.js",
+    "build": "vite build && vite build --config vite.plugin.config.js && vite build --config vite.draft.config.js && vite build --config vite.batch.config.js && vite build --config vite.shared.config.js && vite build --config vite.devtools.config.js && vite build --config vite.eslint.config.js && vite build --config vite.development.config.js",
     "watch": "vite build --watch",
     "test": "vitest run --reporter verbose",
     "test:dev": "vitest"
@@ -74,6 +74,16 @@
         "types": "./dist/devtools/index.d.ts",
         "default": "./dist/devtools.mjs"
       }
+    },
+    "./eslint": {
+      "import": {
+        "types": "./dist/eslint/index.d.ts",
+        "default": "./dist/eslint.mjs"
+      },
+      "require": {
+        "types": "./dist/eslint/index.d.cts",
+        "default": "./dist/eslint.cjs"
+      }
     }
   },
   "types": "./dist/index.d.ts",
@@ -93,6 +103,9 @@
       ],
       "devtools": [
         "dist/devtools/index.d.ts"
+      ],
+      "eslint": [
+        "dist/eslint/index.d.ts"
       ]
     }
   },

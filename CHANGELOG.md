@@ -1,5 +1,17 @@
 # Changelog
 
+## state-ref 3.5.0
+
+### Added
+
+- Add `state-ref/eslint` with the rule `no-bare-ref`. It reports a stateRef
+  used as its value: in conditions (`if (ref.on)`, always true), comparisons
+  (`ref.nil === null`, always false) and callbacks (`filter(x => x.done)`, which
+  keeps every item), which TypeScript accepts and which do not fail at run time,
+  and in text, JSX children and host element attributes. It covers core, draft,
+  shared and `@stateref/sync` refs, and needs typescript-eslint's type
+  information. Applications do not load it.
+
 ## state-ref 3.4.0
 
 ### Added

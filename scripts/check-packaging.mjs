@@ -161,6 +161,7 @@ try {
     'state-ref/draft',
     'state-ref/batch',
     'state-ref/shared',
+    'state-ref/eslint',
     '@stateref/connect-react',
     '@stateref/connect-preact',
     '@stateref/connect-vue',

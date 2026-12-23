@@ -122,7 +122,7 @@ A shared query cache with an editable resource ref, from the separate `@stateref
 
 | Package | What it is |
 | --- | --- |
-| [`state-ref`](https://www.npmjs.com/package/state-ref) | The core. Also ships `state-ref/batch`, `state-ref/draft`, `state-ref/shared` and `state-ref/plugin` as separate entry points. |
+| [`state-ref`](https://www.npmjs.com/package/state-ref) | The core. Also ships `state-ref/batch`, `state-ref/draft`, `state-ref/shared` and `state-ref/plugin` as separate entry points, and [`state-ref/eslint`](./packages/state-ref/README.md#eslint-rule), a lint rule for a forgotten `.value`. |
 | [`@stateref/sync`](https://www.npmjs.com/package/@stateref/sync) | Optional query cache, editable resource and mutations. Each connector's `./sync` entry turns it into component-owned queries. |
 | [`@stateref/connect-react`](https://www.npmjs.com/package/@stateref/connect-react) | React connector; `./sync` adds `useSyncQuery` |
 | [`@stateref/connect-preact`](https://www.npmjs.com/package/@stateref/connect-preact) | Preact connector; `./sync` adds `useSyncQuery` |

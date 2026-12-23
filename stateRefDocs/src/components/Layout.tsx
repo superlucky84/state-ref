@@ -10,6 +10,8 @@ import { QuickStart } from '@/pages/QuickStart';
 import { QuickStartKo } from '@/pages/QuickStart_ko';
 import { DevTools } from '@/pages/DevTools';
 import { DevToolsKo } from '@/pages/DevTools_ko';
+import { EslintRule } from '@/pages/EslintRule';
+import { EslintRuleKo } from '@/pages/EslintRule_ko';
 import { CreateStore } from '@/pages/CreateStore';
 import { CreateStoreKo } from '@/pages/CreateStore_ko';
 import { Watch } from '@/pages/Watch';
@@ -116,6 +118,8 @@ const routes: Record<string, PageComponent> = {
   '/ko/guide/quick-start': QuickStartKo,
   '/guide/devtools': DevTools,
   '/ko/guide/devtools': DevToolsKo,
+  '/guide/eslint-rule': EslintRule,
+  '/ko/guide/eslint-rule': EslintRuleKo,
   '/guide/create-store': CreateStore,
   '/ko/guide/create-store': CreateStoreKo,
   '/guide/watch': Watch,
