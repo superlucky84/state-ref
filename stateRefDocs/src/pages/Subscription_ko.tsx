@@ -152,13 +152,19 @@ ref.count.value = 2;  // ✗ 트리거 안 함 (구독 취소됨)`}
 
       <h3>컴포넌트 정리 패턴</h3>
 
+      <p>
+        컴포넌트의 부수 효과를 위한 패턴입니다. 상태를 화면에 보여 줄 때는
+        프레임워크용 커넥터를 쓰세요. 컴포넌트를 다시 그리고 정리도 알아서
+        합니다.
+      </p>
+
       <CodeBlock
         language="typescript"
         code={`const Component = () => {
   const controller = new AbortController();
 
   // 정리와 함께 구독
-  const store = appWatch((innerRef) => {
+  appWatch((innerRef) => {
     console.log('컴포넌트 상태:', innerRef.value);
     return controller.signal;
   });
@@ -168,7 +174,7 @@ ref.count.value = 2;  // ✗ 트리거 안 함 (구독 취소됨)`}
     controller.abort();
   });
 
-  return <div>{store.value}</div>;
+  return <div>...</div>;
 };`}
       />
 

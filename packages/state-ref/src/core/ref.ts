@@ -3,6 +3,7 @@ import type { ProxyContext } from '@/proxy';
 import type { PathNode } from '@/path';
 import { firstRunner } from '@/connectors/runner';
 import { forgetDeps, restoreDeps } from '@/connectors/collector';
+import { diagnosticIdle } from '@/internal/devtools-read';
 
 import type {
   Run,
@@ -100,6 +101,8 @@ export function createRef<V>(
     },
     pathRoot
   ).root;
+
+  if (__STATE_REF_DEVTOOLS__) diagnosticIdle(run, renew);
 
   /**
    * Only a cached subscription may claim the cache slot. Setting it before

@@ -5,6 +5,7 @@ import { runner, removeRun } from '@/connectors/runner';
 import { createPathRoot } from '@/path';
 import { DEFERRED_CONNECT } from '@/internal/ref-connection-key';
 import { installDiagnostics, diagnosticRun } from '@/internal/devtools';
+import { diagnosticStale } from '@/internal/devtools-read';
 
 import type {
   CreateStoreOption,
@@ -182,6 +183,7 @@ export function create<V>(
     watch,
     updateRef: watch(undefined, { editable: true }),
     sync: () => {
+      if (__STATE_REF_DEVTOOLS__) diagnosticStale(storeRenderList);
       runner(storeRenderList);
     },
   };

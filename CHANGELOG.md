@@ -1,5 +1,20 @@
 # Changelog
 
+## state-ref 3.6.0
+
+### Added
+
+- Warn in development builds when a component read a ref that is not
+  subscribed, such as `watch().user.name.value`, and shows an old value: `"user.name"
+  changed, but the component that read it was not drawn again`, with the
+  component's line and what to write instead. It covers function components in
+  React 18 and 19 and Vue 3, once per path and store. It waits for a change the
+  component did not follow, so connectors, drafts, `useState(() => ...)`,
+  events and effects stay silent. A first value read in the body, such as
+  `useState(watch().user.name.value)` or `defaultValue={watch().user.name.value}`,
+  is reported too: read it in `useState(() => ...)`. Production builds are
+  unchanged.
+
 ## state-ref 3.5.1
 
 Documentation only; no code change.

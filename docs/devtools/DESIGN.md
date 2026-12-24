@@ -62,7 +62,7 @@
 - [x] **DC-DT-12 활성화 비용·호환 범위 — 아래 예산과 측정법을 채택. Phase 0 결정.**
   - 최소 core **3.3.0**, DevTools **0.1.0**, core peer **`^3.3.0`**, protocol **1**로 브랜치 메타데이터를 확정했다. 기존 npm core 3.2.2에는 브리지가 없다. Sync 통합은 현 메타데이터 API가 있는 **`@stateref/sync ^0.3.1`**을 optional peer로 계획하며 미설치 시 core 관측을 막지 않는다. 아직 npm에 발행하지 않았다.
   - Node 20.3.0/pnpm 9.12.3, 같은 소스·bundler·fixture로 원본/production/개발 미연결/개발 연결을 비교한다. 5회 워밍업 뒤 21회, 순서 순환, median/p95를 기록한다. 초기화·연결·강제 GC는 시간 밖, 쓰기와 microtask 전달은 시간 안이다. 벤치 외 작업을 동시에 돌리지 않는다.
-  - 기본 core gzip cap **3,800 B**와 기존 bench 기준은 유지한다. 추가 gzip 목표: 개발 core 전체 의존 **6,500 B**, recorder 전체 의존 **10 KiB**, panel+recorder 전체 의존 **30 KiB**. 최종 UI 포함 측정은 아래 실행 기록과 VALIDATION_RESULTS.json에 보관했다. 개발 core는 Phase 1에서 아래 근거로 예산을 개정했다.
+  - 기본 core gzip cap **3,800 B**와 기존 bench 기준은 유지한다. 추가 gzip 목표: 개발 core 전체 의존 **6,500 B**, recorder 전체 의존 **10 KiB**, panel+recorder 전체 의존 **30 KiB**(이후 기본 core는 DC-PERF-04에서 4,100 B, 개발 core는 DC-DT-14에서 8,500 B, 개발 core+recorder는 DC-DT-14에서 11.5 KiB로 조정). 최종 UI 포함 측정은 아래 실행 기록과 VALIDATION_RESULTS.json에 보관했다. 개발 core는 Phase 1에서 아래 근거로 예산을 개정했다.
   - 개발 미연결의 500 writes는 원본 median + **1 ms** 이내, 10,000 writes는 원본 + **5 ms** 이내. 개발 연결 500 writes(1,600 idle 구독)는 median **5 ms**/p95 **16 ms** 이내, 10,000 primitive writes+전달은 median **50 ms**/p95 **100 ms** 이내. 읽기 50,000회(depth 8/32)는 각 median이 원본 × **1.15 + 1 ms** 이내다.
   - 실제 recorder에도 같은 workload를 적용한다. 패널 표시 중에는 별도 Chromium fixture에서 입력→DOM 반영 p95 **100 ms** 이내를 목표로 한다(기록 200개·한 화면 최대 100행, 21회). 기기·브라우저를 기록하고 prototype의 no-op listener 수치와 혼용하지 않는다.
   - 10,000회 쓰기에서 DC-DT-07의 queue/history/Preview 한도와 gap 복구, 20회 수명 반복 뒤 남은 source/listener/DOM 0을 검사한다. byte 한도를 heap 상한으로 오해하지 않으며 GC/heap 증거는 Phase 5/6 및 M-DT-06에 남긴다.
@@ -82,7 +82,34 @@
     | `[...ref.list]` 순회 | 4.8 → 4.9 ms | 4.1 → 4.3 ms |
 
     React 18은 엘리먼트를 만들 때도 iterator를 읽어 `children` 전달에만 비용이 남는다.
-  - 크기: production core 4,044 B로 산출물이 바이트까지 같다. 개발 core 6,981 B, cap 7,000 B(DC-PERF-04) 유지. 남은 여유가 19 B이므로 다음 개발 전용 진단은 cap을 먼저 결정해야 한다.
+  - 크기: production core 4,044 B로 산출물이 바이트까지 같다. 개발 core 6,981 B, cap 7,000 B(DC-PERF-04) 유지. 남은 여유가 19 B이므로 다음 개발 전용 진단은 cap을 먼저 결정해야 한다(DC-DT-14에서 결정).
+- [x] **DC-DT-14 구독하지 않은 ref를 읽어 화면이 멈춘 컴포넌트 경고 — 값이 바뀌었는데 다시 그려지지 않았을 때만 낸다. 이슈 [#32](https://github.com/superlucky84/state-ref/issues/32) 1절의 "subscription misuse diagnostics", 2026-12-24 결정.**
+  - `watch().user.name.value`를 컴포넌트 본문에서 읽으면 첫 값만 그려지고 이후 변경을 따라가지 않는다. 개발 코어가 경로와 컴포넌트의 stack 한 줄을 담은 `console.warn`을 스토어·경로마다 한 번 낸다. 구현은 `internal/devtools-read.ts`.
+  - **읽는 순간에는 경고하지 않는다.** 커넥터도 draft, computed, sync 뷰를 처음 그릴 때는 구독 전의 ref로 읽고 곧바로 구독한다. 읽기만 보면 올바른 코드와 구분되지 않는다. 그래서 그리는 중의 읽기를 적어 두고, 값이 바뀐 뒤 100 ms 안에 같은 컴포넌트가 다시 읽지 않을 때만 보고한다.
+  - **draft와 query가 내주는 ref도 구독하지 않은 것으로 본다.** `draft.ref`, `draft.watch()`, `query.ref`, 각 상태 ref는 내부에서 `watch(() => signal)`로 만든 것이라 겉으로는 구독돼 있지만, 그 구독은 끝내는 일만 하고 아무에게도 변경을 알리지 않는다. 매개변수가 없는 콜백의 구독을 이 부류로 판정한다. 커넥터의 콜백은 매개변수를 받는다. 매개변수 없는 콜백으로 직접 만든 훅도 이 부류에 들지만, 변경을 따라오므로 보고되지 않는다.
+  - **stack 수집 금지의 두 번째 예외다.** 누가 읽었는지는 stack으로만 알 수 있다. `renderWithHooks`(React 18~19)와 `renderComponentRoot`(Vue 3) 바로 위의 프레임을 컴포넌트로 본다. 함수 이름이 바뀌면 경고가 사라질 뿐 앱 동작은 바뀌지 않는다. 쓰기에서는 만들지 않는다.
+  - 보고하지 않는 경우: `useState`·`useReducer`·`useMemo`의 콜백과 `useSyncExternalStore`의 snapshot, `createDraft`처럼 `create…` 함수 안의 읽기, 한 번이라도 변경을 따라온 컴포넌트, 값이 `undefined`가 된 경로, 읽은 뒤에 구독이 끝난 ref(컴포넌트가 화면을 떠났거나 draft가 닫힘), 서버 렌더링. React 클래스 컴포넌트와 Preact·Solid·Svelte·Lithent는 감지하지 않는다.
+  - 알고 받아들인 한계. stack만으로는 멈춘 화면과 구분할 수 없어 보고된다.
+    - 첫 값만 필요해 본문에서 읽는 코드: `useState(watch().name.value)`, `defaultValue={watch().name.value}`, `ref.current ??= watch().name.value`. 메시지가 `useState(() => ...)`로 옮기라고 안내한다.
+    - `watch()`의 ref를 본문에서 읽는 컴포넌트가 첫 변경 전에 화면을 떠난 경우.
+    - 변경 뒤 100 ms가 지나서야 다시 그려지는 컴포넌트(오래 걸리는 transition, debounce, `act`가 붙잡은 렌더).
+  - 비용 상한: 경로마다 컴포넌트를 찾지 못한 stack 5회, 따라오는 것을 확인한 컴포넌트의 stack 약 100회, 스토어마다 stack 2,000회. 다 쓰면 그 스토어의 보고를 멈춘다. 측정(Chromium, React 19.3.1, 9회 median의 3라운드 최솟값, 변경 전 → 후):
+
+    | 경우 | 시간 |
+    |---|---|
+    | 컴포넌트 밖에서 구독하지 않은 ref 읽기 50,000회 | 4.0 → 4.6 ms |
+    | 컴포넌트 밖에서 서로 다른 경로 1,000개를 10번씩 읽기 | 3.0 → 20.9 ms |
+    | 구독한 ref 읽기 50,000회 | 4.9 → 5.9 ms |
+    | 연결된 1,000행 첫 렌더 | 9.7 → 9.5 ms |
+    | draft에 연결된 1,000행 첫 렌더 | 32.4 → 60.5 ms |
+    | 연결된 행에 쓰기 500회 | 1.7 → 2.0 ms |
+    | 잘못 읽는 1,000행 첫 렌더 | 7.5 → 31.8 ms |
+    | 잘못 읽는 1,000행이 있을 때 쓰기 500회 | 1.4 → 28.5 ms |
+
+    같은 ref를 되풀이해 읽는 비용은 DC-DT-12의 예산(× 1.15 + 1 ms) 안이다. 올바른 코드에서 예산을 넘는 경우는 둘이고, 둘 다 stack 상한 때문에 스토어마다 한 번으로 끝난다. 컴포넌트 밖에서 서로 다른 경로를 많이 읽을 때(최대 stack 2,000회, 약 18 ms)와 draft에 연결된 컴포넌트를 처음 그릴 때(필드마다 stack 한 번, 1,000행에 약 28 ms)다. 나머지 비용은 잘못 읽는 코드에 남는다.
+  - **크기와 cap:** production core는 산출물이 바이트까지 같다(4,044 B, cap 4,100 B 유지). 개발 core는 7,863 B가 되어 개발 cap만 **7,000 B → 8,500 B**로 올린다. 개발 코어는 배포 번들에 들어가지 않으므로 상한의 목적은 무심코 커지는 것을 막는 데 있다. 여유 637 B는 비슷한 크기의 진단 하나를 더 담을 정도다. 개발 core를 포함해 재는 core+recorder 합산도 9,857 B에서 10,768 B가 되어(core가 늘어난 만큼), 합산 cap도 개발 cap과 같은 폭인 약 1,500 B를 올려 **10 KiB → 11.5 KiB**로 한다. recorder 단독(3,381 B, 10 KiB)과 panel 포함(30 KiB) cap은 그대로다.
+  - 이슈 1절의 나머지: 문자열·숫자 변환은 모든 빌드에서 이미 경로를 담은 예외를 던진다. `===` 비교와 조건식은 Proxy가 가로챌 수 없어 `state-ref/eslint`가 맡는다.
+  - 검증: `connect-react`의 `stale-read.tsx`, `connect-vue`의 `stale-read.test.ts`(실제 프레임워크), 코어의 `stale-read-warning.ts`(버전별 stack과 비용 상한). Chromium에서 React 18.0·18.2·19.0·19.1·19.2·19.3을 확인했다.
 
 ## 2. 구조와 책임
 
@@ -98,7 +125,7 @@ flowchart LR
 
 | 계층 | 책임 | 하지 않는 일 |
 |---|---|---|
-| 코어 producer/bridge | commit·구독 실행·해제 시점 계측, 현재 snapshot, 미연결 fast path | 이력 UI, 값 편집, stack 수집(DC-DT-13의 경고 판정만 예외), 원격 전송 |
+| 코어 producer/bridge | commit·구독 실행·해제 시점 계측, 현재 snapshot, 미연결 fast path | 이력 UI, 값 편집, stack 수집(DC-DT-13·14의 경고 판정만 예외), 원격 전송 |
 | recorder | session ID, bounded history, Preview·마스킹·필터, 진단 상태, 수명 | 새 앱 구독 생성, store/query 소유권 획득 |
 | Sync adapter | client별 초기 snapshot과 두 이벤트 스트림 연결 | cache warm-up, refetch, mutation 재실행 |
 | panel | 현재 상태·이력·구독·Sync 탭과 검색·pause·clear | 앱 상태 수정, 스토어 복원, 서버 작업 실행 |
@@ -273,7 +300,7 @@ const client = devtools(createSyncClient(), {
 - detach는 해당 source만 해제하고 남은 표시용 이력은 한도 안에서 유지한다. 반환한 해제 함수를 보관해도 호출 후 watch를 붙들지 않는다. dispose는 source·이력·대기 알림을 제거하고 최종 빈 상태를 기존 listener에 한 번 알린 뒤 listener도 제거한다. 새 attach/subscribe는 거절한다.
 - core의 `subscription-changed`는 collector의 추가/재수집/복구를 microtask에서 합쳐 최종 dependency snapshot으로 보낸다. pending run 참조는 1,000개까지만 보관하고 넘치면 gap으로 알린다. 끝난 구독은 변경 stream으로 부활하지 않는다.
 
-검증: T-DT-01/03/05/06/08/09/10/12. 기본 core 3,800 B·개발 core 6,500 B cap을 유지하고 recorder를 포함한 소비자 gzip은 10 KiB 이하로 검사한다. 실제 개발 산출물의 package consumer, pause/clear 전달 경계, overflow/큰 값, 여러 session, 반복 해제·GC를 확인한다.
+검증: T-DT-01/03/05/06/08/09/10/12. 기본 core 3,800 B·개발 core 6,500 B cap을 유지하고 recorder를 포함한 소비자 gzip은 10 KiB 이하로 검사한다(현재 한도는 DC-DT-14). 실제 개발 산출물의 package consumer, pause/clear 전달 경계, overflow/큰 값, 여러 session, 반복 해제·GC를 확인한다.
 
 ### Phase 3/4 연결 계약 — 2026-10-25
 

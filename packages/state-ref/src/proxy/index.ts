@@ -8,6 +8,7 @@ import { runBatch } from '@/connectors/runner';
 import { REF_CONNECTION, REF_IDENTITY } from '@/internal/ref-connection-key';
 import { diagnosticWrite } from '@/internal/devtools';
 import { diagnosticRender } from '@/internal/devtools-render';
+import { diagnosticRead, diagnosticStale } from '@/internal/devtools-read';
 import type { Run, WithRoot, StoreRenderList, RefWrite } from '@/types';
 
 export type ProxyContext = {
@@ -134,6 +135,8 @@ const PROXY_HANDLER: ProxyHandler<ProxyTarget> = {
       if (x.r) {
         collectTarget(t, currentValue);
       }
+
+      if (__STATE_REF_DEVTOOLS__) diagnosticRead(t, currentValue);
 
       return currentValue;
     }
@@ -281,7 +284,10 @@ const PROXY_HANDLER: ProxyHandler<ProxyTarget> = {
       if (x.w) x.w({ parent: t.p, segment: t.g, before, after: value });
 
       x.v.root = newTree.root;
-      if (__STATE_REF_DEVTOOLS__) diagnosticWrite(x.s, t.p, t.g, before, value);
+      if (__STATE_REF_DEVTOOLS__) {
+        diagnosticWrite(x.s, t.p, t.g, before, value);
+        if (x.a) diagnosticStale(x.s);
+      }
 
       /**
        * Run dependency subscription callbacks, limited to the subscriptions

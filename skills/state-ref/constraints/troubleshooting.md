@@ -31,6 +31,20 @@ If React draws nothing where a value should be:
   unless run with `--conditions=development`), and neither does a ref inside
   `<title>` (React 19) or one passed through `React.Children.map` / `toArray`.
 
+If a component keeps showing the first value:
+- It reads a ref that is not subscribed. `watch()` in a component body only reads:
+  `watch().user.name.value` never draws again. Read through the connector
+  (`const useStore = connectReact(watch)`, then `useStore().user.name.value`).
+- `watch(callback)` in a component body does not fix it: the callback runs, the
+  component does not, and every render adds a subscription.
+- Reading `watch().x.value` in events, effects and async code is correct.
+- Development builds name it for function components in React and Vue 3, after
+  the value has changed: `"user.name" changed, but the component that read it
+  was not drawn again`. If the first value is all it needs, read it in
+  `useState(() => watch().user.name.value)`. Reading it in the body, as in
+  `useState(watch().user.name.value)` or `defaultValue={watch().user.name.value}`,
+  is reported as well.
+
 If a condition or comparison always gives the same answer:
 - A ref is always truthy and never equals `null` or a value. TypeScript accepts
   `if (ref.on)`, `ref.nil === null` and `filter(x => x.done)`; write
