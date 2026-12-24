@@ -121,10 +121,10 @@ import {
 | 두 사본 | 소비 사본이 제공 사본의 스토어를 읽고 쓰고 구독한다. 한 사본의 ref를 다른 사본의 가드가 판별한다. **확인됨** — jsdom의 UMD 두 사본, 그리고 실제 번들러로 따로 빌드한 두 번들을 실제 Chromium에서 | T-SH-10, T-SH-25 |
 | Preact | `connectPreactView(sharedWatch(...))`로 만든 훅이 제공 전 → 로딩 → 데이터를 스스로 다시 렌더링한다. **확인됨** | T-SH-10 |
 | React, Lithent | `connectReactView`·`connectLithentView`도 같다. `connect-react` 19.2.1, `connect-lithent` 0.3.1(`lithent-concurrent`를 쓸 때)부터이고, 그 전에는 제공 전에 렌더가 오류로 끝났다. **확인됨** | T-SH-10 |
-| 다른 커넥터 | view 형태가 있지만 공유 watch와의 조합은 테스트하지 않았다 | — |
+| Vue, Svelte, Solid | `connectVueView`·`connectSvelteView`·`connectSolidView`도 같다. 선택 함수 안에서 가드를 실행하고 값을 돌려준다. 서버 렌더는 제공 전이면 제공 전 화면을 그리고 대기나 구독을 남기지 않는다. 커넥터를 고칠 것은 없었다. **확인됨** | T-SH-10 |
 | `connectPreact`의 타입 | `Watch<T>`만 받아 공유 watch가 타입에 맞지 않는다. `connectPreactView`를 쓴다. 런타임 구현은 같다 | N-SH-08 |
 | `batch` | 제공 사본의 `batch()`는 쓰기 2회를 알림 1회로 묶고, 소비 사본의 `batch()`는 묶지 못해 2회 나간다. 값은 올바르다 | T-SH-12 |
-| `createComputed`, `combineWatch` | 소비 사본의 헬퍼에 제공 사본의 watch(`getShared`로 얻은 것)를 넘겨도 동작한다. 공유 watch를 직접 넘긴 `combineWatch`는 React·Lithent 커넥터로 확인했다(타입은 맞지 않아 변환이 필요하다). `createComputed`에 직접 넘기는 조합은 테스트하지 않았다 | T-SH-09 |
+| `createComputed`, `combineWatch` | 소비 사본의 헬퍼에 제공 사본의 watch(`getShared`로 얻은 것)를 넘겨도 동작한다. 공유 watch를 직접 넘긴 `combineWatch`는 React·Lithent·Vue·Svelte·Solid 커넥터로 확인했다(타입은 맞지 않아 변환이 필요하다). `createComputed`에 직접 넘기는 조합은 테스트하지 않았다 | T-SH-09 |
 | sync의 display watch | `watchDisplay`를 제공하면 상태와 데이터가 한 트리라 `ready: ref => ref.loaded.value`로 충분하다. **확인됨** | T-SH-22 |
 | sync의 데이터 watch | query의 `watch`는 첫 load 전에 읽으면 예외다. load 뒤에 제공한다. 소비 쪽의 쓰기는 query의 로컬 편집이 된다. **확인됨** | T-SH-22 |
 | sync 클라이언트 공유 | `ensureShared`로 얻은 클라이언트에서 같은 key를 여러 곳이 동시에 load해도 `queryFn`은 한 번 호출된다. 한 곳의 mutation과 invalidate가 다른 곳의 query에 반영된다. **확인됨**(같은 사본 안에서) | T-SH-24 |

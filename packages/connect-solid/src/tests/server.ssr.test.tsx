@@ -12,6 +12,12 @@ import { createStore } from 'state-ref';
 import { createSyncClient } from '@stateref/sync';
 import type { QueryDisplayState } from '@stateref/sync';
 import type { StateRefStore, Watch } from 'state-ref';
+import {
+  isProvided,
+  pendingShared,
+  provideShared,
+  sharedWatch,
+} from 'state-ref/shared';
 import { connectSolid, connectSolidView } from '@/index';
 
 type Counter = { n: number };
@@ -73,5 +79,26 @@ describe('Solid server rendering', () => {
     view.ref.n.value = 4;
     expect(renews - before).toBe(0);
     view.dispose();
+  });
+
+  it('renders a shared store before and after it is provided', () => {
+    const useShared = connectSolidView(sharedWatch<Counter>('solid-ssr'));
+    let selections = 0;
+    const View = () => {
+      const n = useShared(ref => {
+        selections += 1;
+        return isProvided(ref) ? ref.n.value : 'none';
+      });
+      return <div>{n()}</div>;
+    };
+
+    expect(renderToString(() => <View />)).toContain('>none<');
+    expect(pendingShared()).toEqual([]);
+    const writer = provideShared('solid-ssr', createStore<Counter>({ n: 7 }))();
+    expect(renderToString(() => <View />)).toContain('>7<');
+
+    const before = selections;
+    writer.n.value = 8;
+    expect(selections).toBe(before);
   });
 });

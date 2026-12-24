@@ -215,7 +215,9 @@ CODING GUIDELINES:
       `if (!isReady(ref)) return;` (or `isProvided(ref)` to read loading and
       error state). Reading first throws; do not cast around it
     - Run once when ready: `whenReady(name, callback)`
-    - With a connector use the view form: `connectPreactView(sharedWatch(name))`
+    - With a connector use the view form: `connectPreactView(sharedWatch(name))`.
+      In Vue, Svelte and Solid it takes a select function; run the guard inside
+      it and return a value, not the ref
     - One way per name; only the owner fetches into a provided store
     - Details: node_modules/state-ref/dist/skills/state-ref/reference/shared-across-bundles.md
 

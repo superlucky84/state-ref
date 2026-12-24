@@ -335,10 +335,30 @@ function Badge() {
 }`}
       />
       <p>
-        This is covered by tests for Preact (<code>connectPreactView</code>).
-        The other connectors have the same view form, but a shared watch has not
-        been tested through them yet.
+        The same works with <code>connectReactView</code> (
+        <code>@stateref/connect-react</code> 19.2.1 or later) and{' '}
+        <code>connectLithentView</code> (<code>@stateref/connect-lithent</code>{' '}
+        0.3.1 or later).
       </p>
+      <p>
+        In Vue, Svelte and Solid the view form takes a select function. Run the
+        guard inside it and return the value to draw. Do not return the ref: it
+        is the same object at every stage, so the component may not draw again.
+      </p>
+      <CodeBlock
+        language="typescript"
+        code={`import { connectVueView } from '@stateref/connect-vue';
+
+const useSubs = connectVueView(sharedWatch<Subs, LoadedSubs>('subs'));
+
+// In setup(). null until the store is ready, then a number that stays current.
+const count = useSubs(subs =>
+  isReady(subs) ? subs.mySubs.value.length : null
+);
+
+// connectSvelteView returns a readable store from the same call,
+// and connectSolidView an accessor.`}
+      />
       <h2>TypeScript</h2>
       <p>
         A shared ref has no paths until a guard has run, so forgetting the guard

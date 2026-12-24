@@ -62,7 +62,7 @@
 - [x] 실제 번들러로 제공 번들과 소비 번들을 따로 빌드하는 예제 페이지(단계 9).
 - [x] 저장소의 기존 브라우저 검증 구성(`examples/e2e`)에 포함했다.
 - [x] React·Lithent 커넥터의 view 형태에 공유 watch를 넘기는 테스트(`connect-react/src/tests/react/shared.tsx`, `connect-lithent/src/tests/view-roots.test.ts`, 2026-12-24).
-- [ ] Vue·Svelte·Solid 커넥터의 view 형태에 공유 watch를 넘기는 테스트.
+- [x] Vue·Svelte·Solid 커넥터의 view 형태에 공유 watch를 넘기는 테스트(각 패키지의 `src/tests/shared.test.ts(x)`와 서버 렌더 테스트, 2026-12-24). `scripts/connector-matrix.mjs vue svelte solid`의 7개 버전 칸(Vue 3.2.47·3.5.10·3.5.43, Svelte 4.2.19·5.57.1, Solid 1.9.1·1.9.15)에서 통과했다.
 
 ## 단계 6 — 문서와 릴리스 준비 — 일부 완료
 
