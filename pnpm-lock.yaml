@@ -435,6 +435,9 @@ importers:
 
   stateRefDocs:
     devDependencies:
+      '@stateref/sync':
+        specifier: ^0.4.0
+        version: 0.4.0(state-ref@3.5.1)
       autoprefixer:
         specifier: ^10.4.14
         version: 10.4.23(postcss@8.4.47)
@@ -447,6 +450,9 @@ importers:
       postcss:
         specifier: ^8.4.24
         version: 8.4.47
+      state-ref:
+        specifier: ^3.5.1
+        version: 3.5.1
       tailwindcss:
         specifier: ^3.3.2
         version: 3.4.19
@@ -1029,6 +1035,11 @@ packages:
 
   '@stateref/sync@0.2.0':
     resolution: {integrity: sha512-gDWrHNpYiZuwgXBap2TqdhctKmuUZmVzSAgRcXcfGYXUZo28c5yZpmn98ig5dMh2kys5P9IoXxpq8Psnyjcmdg==}
+    peerDependencies:
+      state-ref: ^3.1.0
+
+  '@stateref/sync@0.4.0':
+    resolution: {integrity: sha512-PTePDc2RzLgadvjbs1VRnsGM48q7i0I+NcgTagstxilyk1Dh4Glh7O780MMoSEwDeisp/DTOdvS9N/pvpwx1JA==}
     peerDependencies:
       state-ref: ^3.1.0
 
@@ -2827,6 +2838,9 @@ packages:
   stackback@0.0.2:
     resolution: {integrity: sha512-1XMJE5fQo1jGH6Y/7ebnwPOBEkIEnT4QF32d5R1+VXdXveM0IBMJt8zfaxX1P3QhVwrYe+576+jkANtSS2mBbw==}
 
+  state-ref@3.5.1:
+    resolution: {integrity: sha512-3rVvnqs14YNzCLsgePrg/++uP/a5JUwU/EqQ/su3fV13rhUUTEH99uhbv0yLaO1uS3/wOBQBOoBZaPO+jNblIw==}
+
   std-env@3.7.0:
     resolution: {integrity: sha512-JPbdCEQLj1w5GilpiHAx3qJvFndqybBysA3qUOnznweH4QbNYUsW/ea8QzSrnh0vNsezMMw5bcVool8lM0gwzg==}
 
@@ -3907,6 +3921,10 @@ snapshots:
   '@stateref/sync@0.2.0(state-ref@packages+state-ref)':
     dependencies:
       state-ref: link:packages/state-ref
+
+  '@stateref/sync@0.4.0(state-ref@3.5.1)':
+    dependencies:
+      state-ref: 3.5.1
 
   '@sveltejs/acorn-typescript@1.0.13(acorn@8.18.0)':
     dependencies:
@@ -5791,6 +5809,8 @@ snapshots:
   sprintf-js@1.0.3: {}
 
   stackback@0.0.2: {}
+
+  state-ref@3.5.1: {}
 
   std-env@3.7.0: {}
 

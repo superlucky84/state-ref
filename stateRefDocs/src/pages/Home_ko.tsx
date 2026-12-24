@@ -113,13 +113,37 @@ export const HomeKo = mount(() => {
           StateRef 문서
         </h1>
         <p class="text-lg text-gray-600 dark:text-gray-400 mb-6">
-          데이터 불변성에 초점을 맞춘 범용 상태 관리 라이브러리
+          서버 데이터를 편집하는 앱을 위한 상태 관리: 다시 조회해도 입력 중인
+          값을 덮어쓰지 않습니다
         </p>
         <p class="text-base text-gray-600 dark:text-gray-400">
-          StateRef는 프록시와 함수형 프로그래밍 렌즈 패턴을 결합하여 깊게 중첩된
-          데이터를 효율적이고 안전하게 접근하고 수정합니다.
+          경로로 읽고 쓰는 불변 스토어에, 같은 ref 위에서 동작하는 조회 캐시와
+          편집용 draft를 더했습니다. React, Vue, Svelte, Solid, Preact,
+          Lithent와 함께 쓰거나 UI 라이브러리 없이 쓸 수 있습니다.
         </p>
       </div>
+
+      {/* What it is for */}
+      <a
+        href="/guide/safe-forms"
+        onClick={(e: Event) => {
+          e.preventDefault();
+          handleNavigation('/guide/safe-forms');
+        }}
+        class="block mb-12 p-6 rounded-lg border border-indigo-200 dark:border-indigo-800 hover:border-indigo-400 dark:hover:border-indigo-600 bg-indigo-50 dark:bg-indigo-900/20 transition-all hover:shadow-xl"
+      >
+        <h2 class="text-2xl font-bold text-indigo-900 dark:text-indigo-100 mb-2">
+          재조회에도 입력이 남는 폼
+        </h2>
+        <p class="text-sm text-gray-700 dark:text-gray-300 mb-3">
+          폼에 입력하는 동안 서버 데이터가 바뀌어도 편집한 값은 남습니다. 다른
+          필드의 변경은 반영되고, 같은 필드의 변경은 충돌로 드러나며, 저장할
+          때는 바꾼 필드만 보냅니다.
+        </p>
+        <span class="text-sm font-medium text-indigo-700 dark:text-indigo-200">
+          전후 비교 데모 해 보기 →
+        </span>
+      </a>
 
       {/* Features Grid */}
       <div class="mb-12 grid gap-4 md:grid-cols-2">

@@ -6,6 +6,8 @@ import { Home } from '@/pages/Home';
 import { HomeKo } from '@/pages/Home_ko';
 import { Introduction } from '@/pages/Introduction';
 import { IntroductionKo } from '@/pages/Introduction_ko';
+import { SafeForms } from '@/pages/SafeForms';
+import { SafeFormsKo } from '@/pages/SafeForms_ko';
 import { QuickStart } from '@/pages/QuickStart';
 import { QuickStartKo } from '@/pages/QuickStart_ko';
 import { DevTools } from '@/pages/DevTools';
@@ -114,6 +116,8 @@ const routes: Record<string, PageComponent> = {
   '/ko': HomeKo,
   '/guide/introduction': Introduction,
   '/ko/guide/introduction': IntroductionKo,
+  '/guide/safe-forms': SafeForms,
+  '/ko/guide/safe-forms': SafeFormsKo,
   '/guide/quick-start': QuickStart,
   '/ko/guide/quick-start': QuickStartKo,
   '/guide/devtools': DevTools,

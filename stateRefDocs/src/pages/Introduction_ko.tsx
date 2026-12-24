@@ -7,9 +7,11 @@ export const IntroductionKo = mount(() => {
       <h1>소개</h1>
 
       <p>
-        StateRef는 데이터 불변성에 초점을 맞춘 범용 상태 관리 라이브러리입니다.
-        프록시와 함수형 프로그래밍 렌즈 패턴을 결합하여 깊게 중첩된 데이터를
-        효율적이고 안전하게 접근하고 수정합니다.
+        StateRef는 경로로 읽고 쓰는 불변 스토어입니다. 조회 캐시와 편집용
+        draft가 같은 ref 위에서 동작하므로, 서버 데이터가 계속 바뀌는 동안에도
+        폼에서 그 데이터를 편집할 수 있습니다. 다시 조회해도 입력 중인 값을
+        덮어쓰지 않습니다. <a href="#/ko/guide/safe-forms">전후 비교 데모</a>
+        에서 직접 확인해 보세요.
       </p>
 
       <h2>왜 StateRef인가?</h2>
@@ -23,6 +25,14 @@ export const IntroductionKo = mount(() => {
       <h3>주요 기능</h3>
 
       <ul>
+        <li>
+          <strong>안전한 폼</strong> - draft가 서버 변경을 필드별로 합치고,
+          충돌을 알리고, <code>PATCH</code>에 보낼 변경 목록을 정확히 줍니다
+        </li>
+        <li>
+          <strong>서버 동기화</strong> - 다른 상태처럼 읽고 편집하는 선택형 조회
+          캐시(<code>@stateref/sync</code>)
+        </li>
         <li>
           <strong>프록시 기반 반응성</strong> - JavaScript 프록시를 사용한 자동
           의존성 추적
