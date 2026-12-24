@@ -20,6 +20,12 @@ import { createStore, combineWatch, createComputed } from 'state-ref';
 import { createSyncClient } from '@stateref/sync';
 import type { QueryDisplayState } from '@stateref/sync';
 import type { StateRefStore, Watch } from 'state-ref';
+import {
+  isProvided,
+  pendingShared,
+  provideShared,
+  sharedWatch,
+} from 'state-ref/shared';
 import { connectVue, connectVueView } from '@/index';
 
 type Counter = { n: number };
@@ -181,5 +187,28 @@ describe('Vue server rendering', () => {
     view.ref.n.value = 4; // a change every live view would be told about
     expect(renews - before).toBe(0);
     view.dispose();
+  });
+
+  it('renders a shared store before and after it is provided', async () => {
+    const useShared = connectVueView(sharedWatch<Counter>('vue-ssr'));
+    let selections = 0;
+    const View = defineComponent({
+      setup() {
+        const n = useShared(ref => {
+          selections += 1;
+          return isProvided(ref) ? ref.n.value : 'none';
+        });
+        return () => h('div', String(n.value));
+      },
+    });
+
+    expect(await renderToString(createSSRApp(View))).toBe('<div>none</div>');
+    expect(pendingShared()).toEqual([]);
+    const writer = provideShared('vue-ssr', createStore<Counter>({ n: 7 }))();
+    expect(await renderToString(createSSRApp(View))).toBe('<div>7</div>');
+
+    const before = selections;
+    writer.n.value = 8;
+    expect(selections).toBe(before);
   });
 });

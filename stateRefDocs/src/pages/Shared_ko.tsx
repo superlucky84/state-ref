@@ -327,10 +327,30 @@ function Badge() {
 }`}
       />
       <p>
-        Preact(<code>connectPreactView</code>)는 테스트로 확인했습니다. 다른
-        커넥터에도 같은 view 형태가 있지만, 공유 watch를 넘기는 조합은 아직
-        테스트하지 않았습니다.
+        <code>connectReactView</code>(<code>@stateref/connect-react</code>{' '}
+        19.2.1 이상)와 <code>connectLithentView</code>(
+        <code>@stateref/connect-lithent</code> 0.3.1 이상)도 똑같이 씁니다.
       </p>
+      <p>
+        Vue, Svelte, Solid의 view 형태는 선택 함수를 받습니다. 가드를 그 함수
+        안에서 실행하고, 화면에 그릴 값을 돌려주세요. ref를 돌려주면 안 됩니다.
+        ref는 단계가 바뀌어도 같은 객체라서 화면이 다시 그려지지 않을 수
+        있습니다.
+      </p>
+      <CodeBlock
+        language="typescript"
+        code={`import { connectVueView } from '@stateref/connect-vue';
+
+const useSubs = connectVueView(sharedWatch<Subs, LoadedSubs>('subs'));
+
+// setup() 안에서. 준비되기 전에는 null이고, 그 뒤로는 항상 최신 개수다.
+const count = useSubs(subs =>
+  isReady(subs) ? subs.mySubs.value.length : null
+);
+
+// 같은 호출이 connectSvelteView에서는 읽기 전용 스토어를,
+// connectSolidView에서는 accessor를 돌려준다.`}
+      />
       <h2>TypeScript</h2>
       <p>
         공유 ref는 가드를 거치기 전에는 경로가 없어서, 가드를 빠뜨리면 컴파일

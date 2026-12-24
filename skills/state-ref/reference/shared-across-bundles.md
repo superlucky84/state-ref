@@ -146,8 +146,27 @@ function Badge() {
 
 The same works with `connectReactView` (`@stateref/connect-react` 19.2.1 or
 later) and `connectLithentView` (`@stateref/connect-lithent` 0.3.1 or later).
-Other connectors are not covered by tests. `connectPreact` types accept a plain
-watch, so use `connectPreactView` for a shared watch.
+
+In Vue, Svelte and Solid the view form takes a select function. Run the guard
+inside it and return the value to draw. Do not return the ref: it is the same
+object at every stage, so the component may not draw again.
+
+```ts
+import { connectVueView } from '@stateref/connect-vue';
+
+const useSubs = connectVueView(sharedWatch<Subs, LoadedSubs>('subs'));
+
+// In setup(). null until the store is ready, then a number that stays current.
+const count = useSubs(subs =>
+  isReady(subs) ? subs.mySubs.value.length : null
+);
+```
+
+`connectSvelteView` returns a readable store and `connectSolidView` an accessor
+from the same call.
+
+Use the view form for a shared watch in every connector: `connectPreact` and
+the others without `View` in the name are typed for a plain watch.
 
 ## Other functions
 
