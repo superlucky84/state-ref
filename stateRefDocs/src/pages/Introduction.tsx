@@ -7,10 +7,11 @@ export const Introduction = mount(() => {
       <h1>Introduction</h1>
 
       <p>
-        StateRef is a universal state management library focused on data
-        immutability. It combines proxies and the functional programming lens
-        pattern to efficiently and safely access and modify deeply structured
-        data.
+        StateRef is an immutable store you read and write by path. A query cache
+        and edit drafts work on the same refs, so a form can edit server data
+        while that data keeps changing: a refetch never overwrites what the user
+        is typing. See it in the{' '}
+        <a href="#/guide/safe-forms">before / after demo</a>.
       </p>
 
       <h2>Why StateRef?</h2>
@@ -24,6 +25,15 @@ export const Introduction = mount(() => {
       <h3>Key Features</h3>
 
       <ul>
+        <li>
+          <strong>Safe Forms</strong> - Drafts merge server changes field by
+          field, report conflicts, and list exactly what changed for a{' '}
+          <code>PATCH</code>
+        </li>
+        <li>
+          <strong>Server Sync</strong> - An optional query cache whose data you
+          read and edit like any other state, from <code>@stateref/sync</code>
+        </li>
         <li>
           <strong>Proxy-based Reactivity</strong> - Automatic dependency
           tracking using JavaScript Proxies

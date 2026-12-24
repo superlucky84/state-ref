@@ -30,10 +30,17 @@
 - [x] **DC-DS-13 / 새 장의 위치.** `편집의 생애`는 Server Sync 섹션에서 `mutation과 link` 바로 뒤, `무한 조회`는 `표시와 반응형 key` 바로 뒤, `폼 저장 레시피`는 섹션 맨 끝(개념을 다 읽은 뒤 보는 조합 예시)이다. 라우트는 `/guide/sync-lifecycle`, `/guide/sync-infinite`, `/guide/sync-form`이다. DC-DS-08의 배선 셋을 장마다 함께 넣는다.
 - [x] **DC-DS-14 / 두 API의 같은 이름은 모양이 다르면 장마다 명시한다.** `mutation.run`의 `accept`는 객체(`{ kind: 'submitted' }`)이고 `linked.stage`의 `accept`는 문자열(`'submitted'`)이다. 직렬화 가능해야 하는 쪽이 문자열을 받는다. 1차 작업이 둘을 섞어 적었으므로(E1) 두 장 모두에 어느 쪽인지 적는다.
 - [x] **DC-DS-15 / 스트리밍 장의 위치 (2026-10-03).** `스트리밍`(`/guide/sync-stream`)은 Server Sync 섹션에서 `무한 조회` 바로 뒤에 둔다. 둘 다 "query에 데이터가 들어오는 다른 방식"이고, 자동 재조회 장보다 앞에 와야 "`query.refetch()`는 스트림을 재시작하지 않는다"는 구분을 먼저 읽는다. DC-DS-08의 배선 셋(파일 en+ko·라우트 en+ko·사이드바)을 함께 넣었다. 개요(`/guide/sync`)의 장 목록, Sync API 레퍼런스의 `Streaming` 절과 `serverValue()`도 같은 커밋에서 갱신했다. 계약의 근거는 [server-sync DC2-28~37](../server-sync/DESIGN.md)이다.
+- [x] **DC-DS-16 / 첫 화면은 "범용 스토어"가 아니라 "서버 데이터를 편집하는 폼"으로 소개한다 (이슈 [#32](https://github.com/superlucky84/state-ref/issues/32) 2절, 2026-12-24).** 루트 README·npm README와 설명·사이트 메타 태그·홈·소개의 첫 문장을 바꾸고, `안전한 폼 (데모)`(`/guide/safe-forms`)를 시작하기 섹션의 소개 바로 뒤에 둔다. 코어의 장점은 지우지 않고 그 아래에 남긴다.
+  - 데모의 오른쪽은 배포된 `state-ref`·`@stateref/sync`를 실제로 실행한다. 그래서 `stateRefDocs`가 두 패키지를 `workspace:`가 아닌 npm 버전으로 의존한다. 배포 작업은 패키지를 빌드하지 않으며, 사용자가 설치하는 것과 같은 코드가 돈다.
+  - 왼쪽은 React와 TanStack Query를 싣지 않고 `useEffect(() => setForm(data), [data])`의 단계를 같은 순서로 실행하며, 페이지에 그렇게 적는다. React 19.3.1 + TanStack Query 5에서 같은 순서로 실행해 단계마다 폼 값이 같음을 확인했다. 데모의 동작을 바꾸면 다시 대조한다.
+  - 저장하는 동안에는 두 폼의 입력과 버튼을 잠근다. 저장은 `draft.reset()`으로 끝나므로, 그사이 입력을 받으면 이 페이지의 주장과 달리 입력한 값이 사라진다. 도입 레시피의 규칙과 같다. `apply()` + `capture()`는 잠그지 않아도 입력이 남지만, 거절된 저장을 다시 보낼 때 `draft.changes()`가 비어 있어 쓰지 않는다.
 
 ## 새 정보 구조
 
 ```
+Getting Started
++ 안전한 폼 (데모)               /guide/safe-forms     (DC-DS-16)
+
 Advanced Usage
   createComputed / combineWatch / Manual Sync (Flux)
   + batch                       /guide/batch

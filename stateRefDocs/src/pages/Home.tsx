@@ -113,13 +113,37 @@ export const Home = mount(_renew => {
           StateRef Documentation
         </h1>
         <p class="text-lg text-gray-600 dark:text-gray-400 mb-6">
-          Universal state management library focused on data immutability
+          State for apps that edit server data: a refetch never overwrites what
+          the user is typing
         </p>
         <p class="text-base text-gray-600 dark:text-gray-400">
-          StateRef combines proxies and the functional programming lens pattern
-          to efficiently and safely access and modify deeply structured data.
+          An immutable store you read and write by path, with a query cache and
+          edit drafts on the same refs. It works with React, Vue, Svelte, Solid,
+          Preact and Lithent, or without a UI library.
         </p>
       </div>
+
+      {/* What it is for */}
+      <a
+        href="/guide/safe-forms"
+        onClick={(e: Event) => {
+          e.preventDefault();
+          handleNavigation('/guide/safe-forms');
+        }}
+        class="block mb-12 p-6 rounded-lg border border-indigo-200 dark:border-indigo-800 hover:border-indigo-400 dark:hover:border-indigo-600 bg-indigo-50 dark:bg-indigo-900/20 transition-all hover:shadow-xl"
+      >
+        <h2 class="text-2xl font-bold text-indigo-900 dark:text-indigo-100 mb-2">
+          Forms that survive a refetch
+        </h2>
+        <p class="text-sm text-gray-700 dark:text-gray-300 mb-3">
+          Type in a form while the server's data changes under it. Edits stay,
+          changes to other fields arrive, a change to the same field shows up as
+          a conflict, and saving sends only what changed.
+        </p>
+        <span class="text-sm font-medium text-indigo-700 dark:text-indigo-200">
+          Try the before / after demo →
+        </span>
+      </a>
 
       {/* Features Grid */}
       <div class="mb-12 grid gap-4 md:grid-cols-2">

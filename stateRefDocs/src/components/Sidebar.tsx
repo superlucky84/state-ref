@@ -18,6 +18,10 @@ const menuData: MenuSection[] = [
     items: [
       { text: { en: 'Introduction', ko: '소개' }, link: '/guide/introduction' },
       {
+        text: { en: 'Safe Forms (demo)', ko: '안전한 폼 (데모)' },
+        link: '/guide/safe-forms',
+      },
+      {
         text: { en: 'Quick Start', ko: '빠른 시작' },
         link: '/guide/quick-start',
       },

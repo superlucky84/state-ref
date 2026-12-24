@@ -28,10 +28,12 @@
     "state-ref"
   ],
   "devDependencies": {
+    "@stateref/sync": "^0.4.0",
     "autoprefixer": "^10.4.14",
     "highlight.js": "^11.8.0",
     "lithent": "^1.21.4",
     "postcss": "^8.4.24",
+    "state-ref": "^3.5.1",
     "tailwindcss": "^3.3.2",
     "typescript": "^5.6.3",
     "vite": "^5.4.8",
