@@ -3706,7 +3706,17 @@ function Badge() {
   if (!isProvided(subs)) return null;
   if (!isReady(subs)) return <Spinner />;
   return <span>{subs.mySubs.value.length}</span>;
-}`}),e("p",{children:["This is covered by tests for Preact (",e("code",{children:"connectPreactView"}),"). The other connectors have the same view form, but a shared watch has not been tested through them yet."]}),e("h2",{children:"TypeScript"}),e("p",{children:"A shared ref has no paths until a guard has run, so forgetting the guard is a compile error. Give a second type argument to say what the store looks like once ready, and the guard narrows inner fields too."}),e(n,{language:"typescript",code:`type Subs = { loaded: boolean; error: string | null; mySubs: Sub[] | null };
+}`}),e("p",{children:["The same works with ",e("code",{children:"connectReactView"})," (",e("code",{children:"@stateref/connect-react"})," 19.2.1 or later) and"," ",e("code",{children:"connectLithentView"})," (",e("code",{children:"@stateref/connect-lithent"})," ","0.3.1 or later)."]}),e("p",{children:"In Vue, Svelte and Solid the view form takes a select function. Run the guard inside it and return the value to draw. Do not return the ref: it is the same object at every stage, so the component may not draw again."}),e(n,{language:"typescript",code:`import { connectVueView } from '@stateref/connect-vue';
+
+const useSubs = connectVueView(sharedWatch<Subs, LoadedSubs>('subs'));
+
+// In setup(). null until the store is ready, then a number that stays current.
+const count = useSubs(subs =>
+  isReady(subs) ? subs.mySubs.value.length : null
+);
+
+// connectSvelteView returns a readable store from the same call,
+// and connectSolidView an accessor.`}),e("h2",{children:"TypeScript"}),e("p",{children:"A shared ref has no paths until a guard has run, so forgetting the guard is a compile error. Give a second type argument to say what the store looks like once ready, and the guard narrows inner fields too."}),e(n,{language:"typescript",code:`type Subs = { loaded: boolean; error: string | null; mySubs: Sub[] | null };
 type LoadedSubs = Subs & { loaded: true; mySubs: Sub[] };
 
 // The second type argument is what the store looks like once it is ready.
@@ -3861,7 +3871,17 @@ function Badge() {
   if (!isProvided(subs)) return null;
   if (!isReady(subs)) return <Spinner />;
   return <span>{subs.mySubs.value.length}</span>;
-}`}),e("p",{children:["Preact(",e("code",{children:"connectPreactView"}),")는 테스트로 확인했습니다. 다른 커넥터에도 같은 view 형태가 있지만, 공유 watch를 넘기는 조합은 아직 테스트하지 않았습니다."]}),e("h2",{children:"TypeScript"}),e("p",{children:"공유 ref는 가드를 거치기 전에는 경로가 없어서, 가드를 빠뜨리면 컴파일 오류가 납니다. 두 번째 타입 인자로 준비된 뒤의 스토어 모양을 알려 주면 가드가 안쪽 필드까지 좁혀 줍니다."}),e(n,{language:"typescript",code:`type Subs = { loaded: boolean; error: string | null; mySubs: Sub[] | null };
+}`}),e("p",{children:[e("code",{children:"connectReactView"}),"(",e("code",{children:"@stateref/connect-react"})," ","19.2.1 이상)와 ",e("code",{children:"connectLithentView"}),"(",e("code",{children:"@stateref/connect-lithent"})," 0.3.1 이상)도 똑같이 씁니다."]}),e("p",{children:"Vue, Svelte, Solid의 view 형태는 선택 함수를 받습니다. 가드를 그 함수 안에서 실행하고, 화면에 그릴 값을 돌려주세요. ref를 돌려주면 안 됩니다. ref는 단계가 바뀌어도 같은 객체라서 화면이 다시 그려지지 않을 수 있습니다."}),e(n,{language:"typescript",code:`import { connectVueView } from '@stateref/connect-vue';
+
+const useSubs = connectVueView(sharedWatch<Subs, LoadedSubs>('subs'));
+
+// setup() 안에서. 준비되기 전에는 null이고, 그 뒤로는 항상 최신 개수다.
+const count = useSubs(subs =>
+  isReady(subs) ? subs.mySubs.value.length : null
+);
+
+// 같은 호출이 connectSvelteView에서는 읽기 전용 스토어를,
+// connectSolidView에서는 accessor를 돌려준다.`}),e("h2",{children:"TypeScript"}),e("p",{children:"공유 ref는 가드를 거치기 전에는 경로가 없어서, 가드를 빠뜨리면 컴파일 오류가 납니다. 두 번째 타입 인자로 준비된 뒤의 스토어 모양을 알려 주면 가드가 안쪽 필드까지 좁혀 줍니다."}),e(n,{language:"typescript",code:`type Subs = { loaded: boolean; error: string | null; mySubs: Sub[] | null };
 type LoadedSubs = Subs & { loaded: true; mySubs: Sub[] };
 
 // 두 번째 타입 인자는 준비된 뒤의 스토어 모양이다.
@@ -10788,7 +10808,9 @@ CODING GUIDELINES:
       \`if (!isReady(ref)) return;\` (or \`isProvided(ref)\` to read loading and
       error state). Reading first throws; do not cast around it
     - Run once when ready: \`whenReady(name, callback)\`
-    - With a connector use the view form: \`connectPreactView(sharedWatch(name))\`
+    - With a connector use the view form: \`connectPreactView(sharedWatch(name))\`.
+      In Vue, Svelte and Solid it takes a select function; run the guard inside
+      it and return a value, not the ref
     - One way per name; only the owner fetches into a provided store
     - Details: node_modules/state-ref/dist/skills/state-ref/reference/shared-across-bundles.md
 
@@ -11105,4 +11127,4 @@ The goal is minimal, actionable guidance that modifies agent behavior without ov
     [에이전트 워크플로우]...
   </workflow>
 </your-existing-agent-role>`}),e("hr",{class:"border-t border-gray-200 dark:border-gray-700 my-10"}),e("h2",{class:"text-2xl md:text-3xl font-medium text-gray-900 dark:text-white mb-4",children:"작동 방식"}),e("p",{class:"text-sm md:text-base text-gray-700 dark:text-gray-300 leading-relaxed mb-6",children:"add-on은 프로젝트 컨텍스트에 따라 행동을 조정하는 조건부 로직을 사용합니다:"}),e("div",{class:"space-y-6 mb-6",children:[e("div",{class:"bg-green-50 dark:bg-green-900/20 p-6 rounded-lg border border-green-200 dark:border-green-800",children:[e("h4",{class:"text-lg font-medium text-green-900 dark:text-green-200 mb-2",children:"state-ref가 설치된 경우"}),e("p",{class:"text-sm text-green-800 dark:text-green-300",children:"에이전트가 state-ref 패턴을 제안하고, 반응형 접근 방식의 이점을 설명하며, 명확성을 위해 세밀한 반응성을 우선시하면서 사용자 선호도를 존중합니다."})]}),e("div",{class:"bg-gray-50 dark:bg-gray-800/20 p-6 rounded-lg border border-gray-200 dark:border-gray-700",children:[e("h4",{class:"text-lg font-medium text-gray-900 dark:text-gray-200 mb-2",children:"state-ref가 설치되지 않은 경우"}),e("p",{class:"text-sm text-gray-700 dark:text-gray-400",children:"에이전트가 프로젝트에 적합한 표준 코딩 관행을 사용하고, state-ref를 언급하지 않으며, 기존 규칙을 존중합니다."})]})]}),e("h3",{class:"text-xl md:text-2xl font-medium text-gray-900 dark:text-white mb-4 mt-8",children:"감지 메커니즘"}),e("p",{class:"text-sm md:text-base text-gray-700 dark:text-gray-300 leading-relaxed mb-4",children:"에이전트는 다음을 통해 state-ref 가용성을 확인합니다:"}),e("ul",{class:"list-disc list-inside space-y-2 text-sm md:text-base text-gray-700 dark:text-gray-300 mb-6",children:[e("li",{children:[e("code",{class:"text-sm",children:"package.json"})," 의존성 선언 (가장 신뢰할 수 있음)"]}),e("li",{children:[e("code",{class:"text-sm",children:"node_modules"})," 디렉토리 존재 (설치 확인)"]}),e("li",{children:"기존 import 문 (사용 확인)"})]}),e("hr",{class:"border-t border-gray-200 dark:border-gray-700 my-10"}),e("h2",{class:"text-2xl md:text-3xl font-medium text-gray-900 dark:text-white mb-4",children:"전체 문서"}),e("p",{class:"text-sm md:text-base text-gray-700 dark:text-gray-300 leading-relaxed mb-6",children:["완전한 add-on 문서는 설치 후"," ",e("code",{class:"text-sm",children:"node_modules/state-ref/dist/ai-addons/state-ref-agent-addon.md"}),"에서 확인할 수 있습니다."]}),e("p",{class:"text-sm md:text-base text-gray-700 dark:text-gray-300 leading-relaxed mb-6",children:[" ",e("a",{href:"https://github.com/superlucky84/state-ref/blob/main/state-ref-agent-addon.md",target:"_blank",rel:"noopener noreferrer",class:"text-blue-600 dark:text-blue-400 hover:underline",children:"GitHub 저장소"}),"에서도 확인할 수 있습니다."]}),e("div",{class:"bg-yellow-50 dark:bg-yellow-900/20 p-6 rounded-lg border border-yellow-200 dark:border-yellow-800 mt-6",children:e("p",{class:"text-sm md:text-base text-yellow-900 dark:text-yellow-200 leading-relaxed",children:[e("span",{class:"font-medium",children:"중요:"})," 이 add-on은 시스템 프롬프트를 지원하는 에이전트를 위해 설계되었습니다. 프로젝트별 AI 지원(Claude Code의 skills 등)의 경우"," ",e("a",{href:"#/ko/ai-agent-skills",class:"text-yellow-700 dark:text-yellow-300 hover:underline",children:"AI Agent Skills"})," ","파일을 대신 사용하세요."]})})]}),gn=t=>t.replace(/\/+$/,"")||"/",mn={"/":ao,"/ko":lo,"/guide/introduction":ir,"/ko/guide/introduction":xa,"/guide/safe-forms":qs,"/ko/guide/safe-forms":Ns,"/guide/quick-start":Ms,"/ko/guide/quick-start":js,"/guide/devtools":Ls,"/ko/guide/devtools":Fs,"/guide/eslint-rule":Vs,"/ko/guide/eslint-rule":Us,"/guide/create-store":_s,"/ko/guide/create-store":Bs,"/guide/watch":$s,"/ko/guide/watch":Ks,"/guide/references":Qs,"/ko/guide/references":zs,"/guide/state-ref-store":Js,"/ko/guide/state-ref-store":Hs,"/guide/subscription":Gs,"/ko/guide/subscription":Ys,"/guide/primitives":Zs,"/ko/guide/primitives":Xs,"/guide/computed":el,"/ko/guide/computed":tl,"/guide/combine-watch":rl,"/ko/guide/combine-watch":nl,"/guide/manual-sync":Ll,"/ko/guide/manual-sync":Fl,"/guide/batch":cl,"/ko/guide/batch":il,"/guide/shared":ol,"/ko/guide/shared":al,"/guide/draft":sl,"/ko/guide/draft":ll,"/guide/draft-apply":dl,"/ko/guide/draft-apply":hl,"/guide/draft-conflicts":ul,"/ko/guide/draft-conflicts":pl,"/guide/draft-lifetime":fl,"/ko/guide/draft-lifetime":gl,"/guide/sync":ml,"/ko/guide/sync":yl,"/guide/sync-query":bl,"/ko/guide/sync-query":vl,"/guide/sync-mutation":wl,"/ko/guide/sync-mutation":Sl,"/guide/sync-lifecycle":kl,"/ko/guide/sync-lifecycle":Rl,"/guide/sync-view":xl,"/ko/guide/sync-view":Il,"/guide/sync-form":Cl,"/ko/guide/sync-form":Al,"/guide/sync-infinite":Tl,"/ko/guide/sync-infinite":El,"/guide/sync-stream":Wl,"/ko/guide/sync-stream":Pl,"/guide/sync-refetch":Dl,"/ko/guide/sync-refetch":Ol,"/guide/sync-persistence":ql,"/ko/guide/sync-persistence":Nl,"/guide/sync-observation":Ml,"/ko/guide/sync-observation":jl,"/guide/lens":Vl,"/ko/guide/lens":Ul,"/guide/copyable":_l,"/ko/guide/copyable":Bl,"/guide/clone-deep":$l,"/ko/guide/clone-deep":Kl,"/guide/react":Ql,"/ko/guide/react":zl,"/guide/preact":Jl,"/ko/guide/preact":Hl,"/guide/vue":Gl,"/ko/guide/vue":Yl,"/guide/svelte":Zl,"/ko/guide/svelte":Xl,"/guide/solid":ed,"/ko/guide/solid":td,"/guide/lithent":rd,"/ko/guide/lithent":nd,"/guide/custom-connector":cd,"/ko/guide/custom-connector":id,"/api/core":od,"/ko/api/core":ad,"/api/helpers":sd,"/ko/api/helpers":ld,"/api/types":md,"/ko/api/types":yd,"/api/draft":dd,"/ko/api/draft":hd,"/api/sync":ud,"/ko/api/sync":pd,"/api/plugin":fd,"/ko/api/plugin":gd,"/ai-agent-skills":bd,"/ko/ai-agent-skills":vd,"/ai-agent-addon":Sd,"/ko/ai-agent-addon":kd},Rd=t=>{const r=gn(t),c=mn[r];if(c)return c;if(r.startsWith("/ko")){const i=gn(r.replace(/^\/ko/,"")||"/");return mn[i]||ir}return ir},xd=A(t=>{const r=Ot.watch(t);return()=>{const c=Rd(r.route);return e("div",{class:"min-h-screen bg-white dark:bg-[#1b1b1f] transition-colors",children:[e(co,{}),e("div",{class:"mx-auto max-w-[1440px]",children:e("div",{class:"flex",children:[e(io,{}),e("main",{class:"flex-1 w-full min-w-0 px-6 md:px-12 py-8 max-w-full",children:e("div",{class:"max-w-full md:max-w-[43rem] page-shell",children:e(c,{})})})]})})]})}});hi(e(xd,{}),document.body);
-//# sourceMappingURL=index-BiTwz5XO.js.map
+//# sourceMappingURL=index-Dc0GSUV3.js.map
