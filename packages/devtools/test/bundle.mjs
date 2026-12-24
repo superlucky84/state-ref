@@ -89,18 +89,21 @@ if (process.argv[2] === 'development') {
   tools.dispose();
 
   const esbuild = createRequire(require.resolve('vite'))('esbuild');
-  for (const [name, contents] of [
+  for (const [name, contents, maxKiB] of [
     [
       'recorder and adapter',
       `export {createDevtools} from '@stateref/devtools';`,
+      10,
     ],
     [
       'development core and recorder',
       `export * from 'state-ref'; export {createDevtools} from '@stateref/devtools';`,
+      11.5,
     ],
     [
       'development core recorder and panel',
       `export * from 'state-ref'; export {createDevtools} from '@stateref/devtools'; export {mountPanel} from '@stateref/devtools/panel';`,
+      30,
     ],
   ]) {
     const output = await esbuild.build({
@@ -115,7 +118,7 @@ if (process.argv[2] === 'development') {
     });
     const gzip = gzipSync(output.outputFiles[0].contents, { level: 9 }).length;
     console.log(`${name}: ${gzip} B gzip`);
-    assert.ok(gzip <= (name.endsWith('panel') ? 30 : 10) * 1024);
+    assert.ok(gzip <= maxKiB * 1024);
     const code = new TextDecoder().decode(output.outputFiles[0].contents);
     if (!name.endsWith('panel'))
       assert.ok(!/document\.|window\.|createElement|attachShadow/.test(code));

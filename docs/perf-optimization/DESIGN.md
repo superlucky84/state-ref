@@ -22,7 +22,7 @@
   - 검증: `T-PERF-06`, `T-PERF-07`, `T-PERF-08`, `M-PERF-02`.
 
 - [x] **DC-PERF-04 (`C-PERF-03`) — 4,100 B 캡 조정 확정 (`U-PERF-05`): 코어 minified gzip 캡을 `3,800 B → 4,100 B`로 조정한다 (`devtools-bundle.mjs` 개발 빌드 캡도 비례 조정 `6,500 B → 7,000 B`).**
-  - 근거: 공유 `ProxyTarget`/`ProxyContext`(프록시 힙 `-71%`, 생성 속도 `~3×`)와 `DEFERRED_CONNECT`(React 마운트 단일 렌더 `-50%` 렌더)의 구조적 성능 이득을 수용하기 위해 Phase 2 실측 보고 후 재합의했다. 최종 실측은 `bundle-size.mjs` `4,073 B gzip`(여유 27 B), `devtools-bundle.mjs` 프로덕션 `4,044 B` / 개발 `6,787 B`로 모두 예산 이내다.
+  - 근거: 공유 `ProxyTarget`/`ProxyContext`(프록시 힙 `-71%`, 생성 속도 `~3×`)와 `DEFERRED_CONNECT`(React 마운트 단일 렌더 `-50%` 렌더)의 구조적 성능 이득을 수용하기 위해 Phase 2 실측 보고 후 재합의했다. 최종 실측은 `bundle-size.mjs` `4,073 B gzip`(여유 27 B), `devtools-bundle.mjs` 프로덕션 `4,044 B` / 개발 `6,787 B`로 모두 예산 이내다. 개발 빌드 캡은 이후 [`DC-DT-14`](../devtools/DESIGN.md)에서 `8,500 B`로 올렸다. 코어 캡은 그대로다.
   - 검증: `T-PERF-00`, `T-PERF-07`, `M-PERF-01`.
 
 - [x] **DC-PERF-05 (`RQ-PERF-05`) — 옵션 B+ 확정 (`U-PERF-04`): `package.json`에 `sideEffects` 필드는 추가하지 않고, 트리쉐이킹 실측 점검만 수행한다.**
@@ -134,7 +134,7 @@ export class ProxyTarget {
 | `packages/state-ref/src/core/ref.ts` | `RQ-PERF-03`, `06`, `DC-PERF-03` | `makeTrackRun` 추출·공유, `let root` 래퍼 제거, `ProxyContext.d: undefined` 모노모픽화 |
 | `packages/state-ref/src/core/index.ts` | `RQ-PERF-06`, `DC-PERF-03` | `DEFERRED_CONNECT` 비열거 팩토리 부착, 옵션 구조분해 정리 |
 | `packages/connect-react/src/index.ts` | `RQ-PERF-06`, `DC-PERF-03` | `createDeferredLink` 단일 렌더 마운트 + 미지원 `ViewWatch` 자동 폴백 |
-| `packages/state-ref/bench/bundle-size.mjs`, `packages/state-ref/test/devtools-bundle.mjs` | `DC-PERF-04` (`U-PERF-05`) | 코어 minified gzip 캡 `4,100 B` (개발 빌드 `7,000 B`) 동기화 |
+| `packages/state-ref/bench/bundle-size.mjs`, `packages/state-ref/test/devtools-bundle.mjs` | `DC-PERF-04` (`U-PERF-05`) | 코어 minified gzip 캡 `4,100 B` (개발 빌드 `7,000 B`, 이후 `DC-DT-14`에서 `8,500 B`) 동기화 |
 | `packages/state-ref/src/tests/core/perf.ts`, `packages/connect-react/src/tests/react/{perf,ssr,integration,react}.tsx` | `T-PERF-01`~`07` | 회귀·하드닝 테스트 추가 및 구 `DC-CN-03` 2회 마운트 기대값 3곳 갱신 |
 
 ---
