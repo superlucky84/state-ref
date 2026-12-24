@@ -154,13 +154,18 @@ ref.count.value = 2;  // ✗ Does NOT trigger (unsubscribed)`}
 
       <h3>Component Cleanup Pattern</h3>
 
+      <p>
+        For side effects of a component. To show state, use the connector for
+        your framework: it draws the component again and cleans up by itself.
+      </p>
+
       <CodeBlock
         language="typescript"
         code={`const Component = () => {
   const controller = new AbortController();
 
   // Subscribe with cleanup
-  const store = appWatch((innerRef) => {
+  appWatch((innerRef) => {
     console.log('Component state:', innerRef.value);
     return controller.signal;
   });
@@ -170,7 +175,7 @@ ref.count.value = 2;  // ✗ Does NOT trigger (unsubscribed)`}
     controller.abort();
   });
 
-  return <div>{store.value}</div>;
+  return <div>...</div>;
 };`}
       />
 

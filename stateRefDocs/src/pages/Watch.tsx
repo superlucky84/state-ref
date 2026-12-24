@@ -287,22 +287,42 @@ store.z.value = 30; // ✗ Does NOT trigger (z was never accessed)`}
 
       <h2>Common Patterns</h2>
 
-      <h3>Component Integration</h3>
+      <h3>In a Component</h3>
+
+      <p>
+        <code>watch()</code> does not subscribe. A component that calls it while
+        rendering draws the first value and does not follow later changes. Use
+        the connector for your framework, and keep <code>watch()</code> for
+        events, effects and code outside of components:
+      </p>
 
       <CodeBlock
-        language="typescript"
-        code={`// In a UI framework component
-const MyComponent = () => {
-  const store = appWatch((innerRef) => {
-    // This triggers re-render when count changes
-    console.log('Count updated:', innerRef.count.value);
+        language="tsx"
+        code={`const watch = createStore({ count: 0 });
+const useStore = connectReact(watch);
 
-    // Return component's cleanup signal
-    return cleanupSignal;
-  });
+const Counter = () => {
+  // ✗ watch().count.value    drawn once, never again
+  // ✓ useStore().count.value drawn again when count changes
+  const { count } = useStore();
 
-  return <div>{store.count.value}</div>;
+  return (
+    <button onClick={() => (watch().count.value += 1)}>{count.value}</button>
+  );
 };`}
+      />
+
+      <p>
+        In React and Vue, development builds of <code>state-ref</code> 3.6 and
+        later report a function component that shows an old value for this
+        reason, with the path and the component. If the first value is all you
+        need, read it in <code>useState(() =&gt; ...)</code>, not in the body:
+      </p>
+
+      <CodeBlock
+        language="text"
+        code={`"count" changed, but the component that read it was not drawn again:
+    at Counter (Counter.tsx:7:20)`}
       />
 
       <h3>Derived State</h3>

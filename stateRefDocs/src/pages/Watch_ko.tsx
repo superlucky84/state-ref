@@ -276,22 +276,42 @@ store.z.value = 30; // ✗ 트리거하지 않음 (z는 접근하지 않음)`}
 
       <h2>일반적인 패턴</h2>
 
-      <h3>컴포넌트 통합</h3>
+      <h3>컴포넌트에서 쓰기</h3>
+
+      <p>
+        <code>watch()</code>는 구독하지 않습니다. 컴포넌트가 렌더링 중에
+        호출하면 첫 값만 그리고 이후 변경은 따라가지 않습니다. 컴포넌트에서는
+        프레임워크용 커넥터를 쓰고, <code>watch()</code>는 이벤트와 이펙트,
+        컴포넌트 밖의 코드에서 쓰세요:
+      </p>
 
       <CodeBlock
-        language="typescript"
-        code={`// UI 프레임워크 컴포넌트에서
-const MyComponent = () => {
-  const store = appWatch((innerRef) => {
-    // count 변경 시 리렌더링 트리거
-    console.log('Count 업데이트됨:', innerRef.count.value);
+        language="tsx"
+        code={`const watch = createStore({ count: 0 });
+const useStore = connectReact(watch);
 
-    // 컴포넌트의 정리 시그널 반환
-    return cleanupSignal;
-  });
+const Counter = () => {
+  // ✗ watch().count.value    한 번만 그려집니다
+  // ✓ useStore().count.value count가 바뀌면 다시 그려집니다
+  const { count } = useStore();
 
-  return <div>{store.count.value}</div>;
+  return (
+    <button onClick={() => (watch().count.value += 1)}>{count.value}</button>
+  );
 };`}
+      />
+
+      <p>
+        React와 Vue에서는 이 이유로 옛 값을 보여 주는 함수 컴포넌트를{' '}
+        <code>state-ref</code> 3.6부터 개발 빌드가 경로와 함께 알려 줍니다. 첫
+        값만 필요하다면 본문이 아니라 <code>useState(() =&gt; ...)</code> 안에서
+        읽으세요:
+      </p>
+
+      <CodeBlock
+        language="text"
+        code={`"count" changed, but the component that read it was not drawn again:
+    at Counter (Counter.tsx:7:20)`}
       />
 
       <h3>파생 상태</h3>
