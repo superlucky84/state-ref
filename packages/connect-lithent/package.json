@@ -1,7 +1,7 @@
 {
   "type": "module",
   "name": "@stateref/connect-lithent",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": false,
   "description": "Lithent state and query view connectors for state-ref",
   "module": "./dist/stateref-connect-lithent.mjs",
