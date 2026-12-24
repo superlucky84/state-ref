@@ -61,7 +61,8 @@
 - [x] sync 연동(`sync` 21 파일 · 236 테스트 통과).
 - [x] 실제 번들러로 제공 번들과 소비 번들을 따로 빌드하는 예제 페이지(단계 9).
 - [x] 저장소의 기존 브라우저 검증 구성(`examples/e2e`)에 포함했다.
-- [ ] React·Vue·Svelte·Solid 커넥터의 view 형태에 공유 watch를 넘기는 테스트.
+- [x] React·Lithent 커넥터의 view 형태에 공유 watch를 넘기는 테스트(`connect-react/src/tests/react/shared.tsx`, `connect-lithent/src/tests/view-roots.test.ts`, 2026-12-24).
+- [ ] Vue·Svelte·Solid 커넥터의 view 형태에 공유 watch를 넘기는 테스트.
 
 ## 단계 6 — 문서와 릴리스 준비 — 일부 완료
 

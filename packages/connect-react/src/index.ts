@@ -27,7 +27,8 @@ export type ViewWatch<R> = (
  * about a write that lands between a concurrent mount render and its commit -
  * React would commit that frame with some components on the old value and
  * some on the new. So before the subscription the snapshot is the store root
- * instead. Every write copies the path up to a new root, so its identity
+ * instead - in the fallback, a list of the root of every store the view
+ * combines. Every write copies the path up to a new root, so its identity
  * changes on any write and stays put otherwise, which is what React's
  * pre-commit consistency check compares. It is coarse - any path counts - but
  * only for the short window before `subscribe`. A view whose root has no
@@ -101,17 +102,59 @@ function createDeferredLink<R>(connect: () => DeferredConnection<R>): Link<R> {
   };
 }
 
+const SHARED = Symbol.for('state-ref.shared.ref');
+
+/**
+ * A `state-ref/shared` ref that no bundle has provided a store for. Reading it
+ * throws, and that is for the component's own guard to prevent.
+ */
+function isPending(ref: any): boolean {
+  const state = ref[SHARED];
+  // A store's own ref answers any key with one more ref, never a function.
+  return typeof state?.provided === 'function' && !state.provided();
+}
+
+/**
+ * A `combineWatch` ref: it is read like a tuple but is not an array, and its
+ * `length` is a number. On a store ref, `length` is one more ref. Told by shape
+ * because `state-ref` before 3.2.2 puts no mark on it.
+ */
+function isCombined(ref: any): ref is Iterable<unknown> {
+  return (
+    typeof ref === 'object' &&
+    typeof ref.length === 'number' &&
+    typeof ref[Symbol.iterator] === 'function' &&
+    !Array.isArray(ref)
+  );
+}
+
+/**
+ * The root of every store behind a view. The `.value` of a combined ref is not
+ * one: it warns and builds a new array on every read. A pending ref stands for
+ * itself, so the arrival of its store counts as a change.
+ */
+function readRoots(ref: any): unknown[] {
+  if (isPending(ref)) return [ref];
+  return isCombined(ref) ? Array.from(ref).flatMap(readRoots) : [ref.value];
+}
+
 /**
  * Fallback link (`DC-CN-03`) for `ViewWatch` wrappers that do not expose
  * `DEFERRED_CONNECT`. Renders through a live ref first, then subscribes with an
  * `AbortController` and bumps the counter once so React collects paths through
  * the subscribed ref.
+ *
+ * Until then the snapshot is the list of roots, kept while none of them moved.
+ * A list also never equals the counter, as a root that is a number could: React
+ * would then see no change and skip the render that collects paths.
  */
 function createLink<R>(watch: ViewWatch<R>): Link<R> {
+  const live = watch();
+  let roots = readRoots(live);
   let version = 0;
   const link: Link<R> = {
     ref: null,
-    live: watch(),
+    live,
     subscribe: onChange => {
       const controller = new AbortController();
       const renew: Renew<R> = (_, isFirst) => {
@@ -130,8 +173,12 @@ function createLink<R>(watch: ViewWatch<R>): Link<R> {
         link.ref = null;
       };
     },
-    getSnapshot: () =>
-      link.ref ? version : (link.live as { value?: unknown }).value,
+    getSnapshot: () => {
+      if (link.ref) return version;
+      const next = readRoots(live);
+      if (next.some((root, i) => !Object.is(root, roots[i]))) roots = next;
+      return roots;
+    },
   };
   return link;
 }

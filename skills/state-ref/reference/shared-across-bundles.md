@@ -144,8 +144,10 @@ function Badge() {
 }
 ```
 
-Covered by tests for Preact only. `connectPreact` types accept a plain watch,
-so use `connectPreactView` for a shared watch.
+The same works with `connectReactView` (`@stateref/connect-react` 19.2.1 or
+later) and `connectLithentView` (`@stateref/connect-lithent` 0.3.1 or later).
+Other connectors are not covered by tests. `connectPreact` types accept a plain
+watch, so use `connectPreactView` for a shared watch.
 
 ## Other functions
 

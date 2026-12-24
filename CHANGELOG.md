@@ -1,5 +1,37 @@
 # Changelog
 
+## @stateref/connect-react 19.2.1
+
+### Fixed
+
+- A component connected to a `combineWatch` no longer prints `You cannot
+  directly access the nested 'value' ...`, in any build and on the server, nor
+  React's `The result of getSnapshot should be cached ...` in development. The
+  connector read the combined `.value` itself. It now reads the stores behind
+  it, also through a nested `combineWatch`. Reading that `.value` in your own
+  code still warns.
+- A component connected to a draft, a shared watch, or a `watch` wrapped in a
+  function, of a store whose whole value is the number `1`, now follows the
+  first change. It used to stay on `1`, because the connector's own counter
+  also starts at 1 and React saw no difference. With a draft or a wrapped
+  `watch`, `<StrictMode>` hid this in development.
+- `connectReactView(sharedWatch(name))` no longer throws `"..." is not provided
+  yet` while it renders before a bundle has provided the store. The connector
+  read the ref ahead of the component's own `isProvided` or `isReady` guard. It
+  now waits, and draws again when the store arrives, also inside a
+  `combineWatch`.
+
+## @stateref/connect-lithent 0.3.1
+
+### Fixed
+
+- With `lithent-concurrent`, a component connected to a `combineWatch` no
+  longer prints `You cannot directly access the nested 'value' ...` when it
+  mounts and on every write.
+- With `lithent-concurrent`, `connectLithentView(sharedWatch(name))` no longer
+  throws `"..." is not provided yet` when it mounts before a bundle has
+  provided the store.
+
 ## state-ref 3.6.0
 
 ### Added

@@ -34,7 +34,8 @@ import {
 } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import { createStore } from 'state-ref';
+import { combineWatch, createStore } from 'state-ref';
+import { provideShared, sharedWatch } from 'state-ref/shared';
 import { connectReact } from '@/index';
 
 type Counter = { n: number };
@@ -70,13 +71,27 @@ if (import.meta.vitest) {
   afterEach(() => {
     root.unmount();
     container.remove();
+    Reflect.deleteProperty(globalThis, Symbol.for('state-ref.shared'));
     g.IS_REACT_ACT_ENVIRONMENT = prevActEnv;
   });
 
-  function setup() {
+  function setup(through: 'store' | 'combineWatch' | 'sharedWatch' = 'store') {
     const watch = createStore<Counter>({ n: 0 });
     const writer = watch();
-    const useCounter = connectReact(watch);
+    const usePlain = connectReact(watch);
+    // The written store comes second: every source has to be compared.
+    const usePair = connectReact(
+      combineWatch([createStore({ still: true }), watch] as const)
+    );
+    provideShared('counter', watch);
+    const useShared = connectReact(
+      sharedWatch<Counter>('counter') as typeof watch
+    );
+    const useCounter = {
+      store: usePlain,
+      combineWatch: () => usePair()[1],
+      sharedWatch: useShared,
+    }[through];
     const commits: string[][] = [];
     let rendering = false;
 
@@ -164,25 +179,29 @@ if (import.meta.vitest) {
       expectNoTearing();
     }, 20000);
 
-    it('on mount', async () => {
-      const { Item, writeWhile, settle, expectNoTearing } = setup();
-      let show = () => {};
-      function App() {
-        const [visible, setVisible] = useState(false);
-        show = () => setVisible(true);
-        return <div>{visible ? items(Item, 0) : null}</div>;
-      }
-      flushSync(() => root.render(<App />));
+    it.each(['store', 'combineWatch', 'sharedWatch'] as const)(
+      'on mount through %s',
+      async through => {
+        const { Item, writeWhile, settle, expectNoTearing } = setup(through);
+        let show = () => {};
+        function App() {
+          const [visible, setVisible] = useState(false);
+          show = () => setVisible(true);
+          return <div>{visible ? items(Item, 0) : null}</div>;
+        }
+        flushSync(() => root.render(<App />));
 
-      startTransition(() => show());
-      const mid = await writeWhile(
-        () => container.querySelectorAll('[data-item]').length === ITEMS
-      );
-      await settle();
+        startTransition(() => show());
+        const mid = await writeWhile(
+          () => container.querySelectorAll('[data-item]').length === ITEMS
+        );
+        await settle();
 
-      expect(mid).toBeGreaterThan(0);
-      expectNoTearing();
-    }, 20000);
+        expect(mid).toBeGreaterThan(0);
+        expectNoTearing();
+      },
+      20000
+    );
   });
 
   describe('no tearing with useDeferredValue', () => {

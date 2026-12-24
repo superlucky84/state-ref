@@ -81,6 +81,12 @@
 - [x] **DC-CN-03 / React 구현 — A(순수 `useSyncExternalStore`)로 결정 (사용자, 2026-09-29, 프로토타입 비교 뒤).** 스냅숏은 구독이 알린 횟수(버전 번호)이고, 구독은 `subscribe`에서(커밋 뒤) 호출마다 새 AbortSignal로 만든다. 첫 렌더는 구독하지 않는 ref로 그리고, `subscribe`가 버전을 올려 **구독된 ref로 한 번 더 렌더해 의존성을 모은다 — 마운트마다 렌더 1회 증가.** SSR은 `getServerSnapshot`.
   - 비교한 B(첫 렌더에 임시 구독, `subscribe`에서 넘겨받기, 못 넘겨받은 구독은 첫 알림에 `false`로 스스로 해제): 마운트 렌더 수는 그대로지만 렌더 중 부수효과가 남고 `typeof window` 판정이 필요하며, StrictMode 언마운트 뒤 알림 1회를 더 받았다(측정). 사용자가 A를 골랐다.
   - 구현 `53bf750`.
+  - **구독 전 스냅숏은 뷰가 쓰는 모든 스토어의 루트를 담은 목록이다 (2026-12-24, `connect-react` 19.2.1).** 구독 전에는 버전 번호가 움직이지 않아 루트로 쓰기를 알아챈다. 목록은 루트가 하나라도 바뀔 때만 새로 만든다.
+    - `combineWatch`는 자기 `.value`가 아니라 소스마다 루트를 읽는다(겹친 `combineWatch`도 끝까지). 자기 `.value`는 읽을 때마다 경고하고 새 배열을 만들어서, 콘솔 경고와 React의 `getSnapshot` 경고가 나왔다. 구분은 모양으로 한다: 배열이 아닌데 순회할 수 있고 `length`가 숫자다(스토어 ref의 `length`는 다시 ref다). `REF_IDENTITY` 표식은 `state-ref` 3.2.2부터 있어서, 표식에 기대면 peer 범위의 3.1.0~3.2.1에서 경고가 오히려 늘었다(측정: 4 → 7).
+    - 아직 제공되지 않은 shared ref(`state-ref/shared`)는 읽으면 던지므로 읽지 않고, 그 ref 자신을 목록에 넣는다. 스토어가 도착하면 목록이 바뀐다. 도착한 것이 `combineWatch`일 수도 있어서 소스는 읽을 때마다 찾는다. 전에는 컴포넌트의 가드보다 커넥터가 먼저 읽어 렌더가 오류로 끝났다(19.1.0부터).
+    - 목록이라서 버전 번호와 같아질 수 없다. 전에는 루트가 숫자 `1`이면 첫 버전 번호 `1`과 같아 React가 구독 뒤 렌더를 건너뛰었고, 의존성을 모으지 못해 첫 변경을 놓쳤다. draft와 감싼 watch는 StrictMode의 재구독이 이를 가려 프로덕션에서만 드러났다.
+    - 같은 이유로 `connect-lithent`(`lithent-concurrent`에서 모든 쓰기를 알리는 구독)도 소스마다 읽는다. 나머지 커넥터는 뷰의 `.value`를 스스로 읽지 않는다.
+    - 검증: `connect-react`의 `snapshot.tsx`, `shared.tsx`, `concurrent.tsx`("on mount through combineWatch"), `connect-lithent`의 `view-roots.test.ts`, `defer-render.test.ts`.
 - [x] **DC-CN-04 / Vue 양방향 구현 — 선택한 값은 읽기 전용, 쓰기는 `.value`로만 (사용자, 2026-09-29).** 측정해 보니 중첩 직접 변경은 **스토어를 제자리에서 바꾸는 결함**이었다(F-V4). 사용자가 짚은 대로 코어에서도 `ref.x.value`로 받은 객체를 바꾸면 알림 0회로 조용히 바뀐다 — 지원하는 방식이 아니다. 그래서 Vue도 다른 커넥터·코어와 같은 규칙으로 맞췄다: 선택한 객체·배열은 Vue `readonly`(개발 모드 경고, 스토어 불변), 쓰기는 리프 선택의 `.value` 또는 통째 교체, 스토어에 **동기** 반영. 구현은 `customRef` 다리 + `reactive({ value })` 반환(Vue `watch()`가 계속 받는다) + `onScopeDispose`. 커밋 `5ff7638`.
   - 대안 "쓰기 전달 프록시로 중첩 변경 유지"는 Vue만 다른 규칙을 갖게 되고 구현이 커서 고르지 않았다.
   - **원칙으로 정리 (단계 4, 사용자와 합의): "커넥터를 지나가는 쓰기만 스토어에 반영하고, 지나가지 않는 변경은 막는다."** Svelte의 `$addr.city = x`는 컴파일러가 `addr.set(...)`으로 바꾸므로 커넥터를 지나간다 → **지원**(복사본을 넘겨 `set`이 올바른 쓰기가 되게). Vue의 `addr.value.city = x`와 runes의 `x.value.city = y`는 커넥터를 지나가지 않는다 → **막음**(Vue `readonly`, runes는 얼린 복사본). 사용자가 "Vue는 `.value`로 ref에 접근하는 게 일반적이라 둘은 성격이 다르지 않나"라고 짚었고 그 차이가 이 원칙이다.
