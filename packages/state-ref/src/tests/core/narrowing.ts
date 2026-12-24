@@ -16,7 +16,8 @@
  *
  * See: docs/core-improvement/DESIGN.md §3.4
  */
-import { createStore, createStoreManualSync } from '@/index';
+import { create, createStore, createStoreManualSync } from '@/index';
+import { pathToString, type PathNode } from '@/path';
 
 const noop = (_?: unknown) => {};
 
@@ -108,6 +109,46 @@ if (import.meta.vitest) {
        * carried across by the array copy, so their values cannot have moved.
        */
       expect(seen).toEqual([0]);
+    });
+
+    it('does not look at the other indices either', () => {
+      /**
+       * Looking at an index that cannot have moved changes nothing a subscriber
+       * sees; it only makes each write cost the length of the array. So this
+       * collects the nodes whose `subs` the runner asks for. The callback reads on
+       * its first run only, as reading asks for them too.
+       */
+      const { pathRoot, watch } = create(
+        { items: [0, 1, 2, 3], other: 0 },
+        { autoSync: true }
+      );
+      const ref = watch();
+      watch((state, isFirst) => {
+        if (!isFirst) return;
+        for (let i = 0; i < 4; i += 1) noop(state.items[i].value);
+        noop(state.items.length.value);
+        noop(state.other.value);
+      });
+
+      const looked = new Set<string>();
+      const spy = (node: PathNode) => {
+        const { subs } = node;
+        Object.defineProperty(node, 'subs', {
+          get: () => (looked.add(pathToString(node)), subs),
+        });
+        node.children?.forEach(spy);
+      };
+      spy(pathRoot);
+
+      ref.items[0].value = 9;
+
+      expect([...looked].sort()).toEqual([
+        '',
+        'root',
+        'root.items',
+        'root.items.0',
+        'root.items.length',
+      ]);
     });
   });
 

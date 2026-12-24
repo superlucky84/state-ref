@@ -13,9 +13,18 @@ import { createStore, create } from '../dist/state-ref.mjs';
 
 let failedAccumulation = false;
 
-const REPEAT = 5;
+const REPEAT = 15;
 const sink = () => {};
 
+/**
+ * The gates compare the fastest sample. A collection or a busy machine can only
+ * add time, so the fastest one is closest to what the code itself costs, while
+ * code that does more work is slower in every sample. With the median of five,
+ * "1000 live index nodes" measured 1-12 ms on the same build; the regression it
+ * guards against never measured less than 35 ms.
+ *
+ * The median is printed next to it. Records from before 2026-12-24 are medians.
+ */
 function measure(fn) {
   const samples = [];
   for (let i = 0; i < REPEAT; i += 1) {
@@ -24,15 +33,16 @@ function measure(fn) {
     samples.push(performance.now() - start);
   }
   samples.sort((a, b) => a - b);
-  return samples[Math.floor(samples.length / 2)];
+  return { ms: samples[0], median: samples[Math.floor(REPEAT / 2)] };
 }
 
 const rows = [];
-const record = (group, label, ms, target) => {
+const record = (group, label, { ms, median }, target) => {
   rows.push({ group, label, ms, target });
   const flag = target == null ? '' : ms <= target ? '  PASS' : '  FAIL';
   console.log(
     `${label.padEnd(46)} ${ms.toFixed(1).padStart(8)} ms` +
+      `  (median ${median.toFixed(1)})` +
       (target == null ? '' : `  (target <= ${target} ms)${flag}`)
   );
 };
@@ -48,7 +58,7 @@ const makeDeep = depth => {
 
 for (const depth of [2, 8, 32]) {
   const ref = createStore(makeDeep(depth))();
-  const ms = measure(() => {
+  const time = measure(() => {
     for (let i = 0; i < 50000; i += 1) {
       let node = ref;
       for (let j = 0; j < depth; j += 1) node = node.n;
@@ -58,7 +68,7 @@ for (const depth of [2, 8, 32]) {
   record(
     'read',
     `depth ${String(depth).padStart(2)}`,
-    ms,
+    time,
     depth === 8 ? 200 : null
   );
 }
@@ -74,13 +84,13 @@ for (const n of [100, 400, 1600]) {
   const ref = watch();
   for (let i = 0; i < n; i += 1) watch(store => sink(store.items[i].v.value));
 
-  const ms = measure(() => {
+  const time = measure(() => {
     for (let i = 0; i < 500; i += 1) ref.hot.value = i;
   });
   record(
     'write',
     `${String(n).padStart(4)} idle subscribers`,
-    ms,
+    time,
     n === 1600 ? 10 : null
   );
 }
@@ -103,13 +113,13 @@ for (const n of [10, 100, 1000]) {
   const ref = watch();
   for (let i = 0; i < n; i += 1) watch(store => sink(store.items[i].value));
 
-  const ms = measure(() => {
+  const time = measure(() => {
     for (let i = 0; i < 500; i += 1) ref.items[0].value = i;
   });
   record(
     'array',
     `${String(n).padStart(4)} live index nodes`,
-    ms,
+    time,
     n === 1000 ? 5 : null
   );
 }
@@ -140,11 +150,11 @@ for (const n of [1000, 16000]) {
   for (let i = 0; i < n; i += 1) ref.byId[`id-${i}`].value = i;
 
   const nodes = countNodes(pathRoot);
-  const ms = measure(() => {
+  const time = measure(() => {
     for (let i = 0; i < 20; i += 1) ref.byId.value = { n: i };
   });
 
-  record('accum', `${String(n).padStart(5)} write-only keys`, ms, 1);
+  record('accum', `${String(n).padStart(5)} write-only keys`, time, 1);
   console.log(
     `        tree nodes: ${nodes}` +
       `   (target <= 4)  ${nodes <= 4 ? 'PASS' : 'FAIL'}`

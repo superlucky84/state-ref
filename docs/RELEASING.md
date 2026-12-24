@@ -135,6 +135,6 @@ Latest가 잘못 붙었으면 `gh release edit "state-ref@<최신 버전>" --lat
 
 ## 3. 실패했을 때
 
-- **gate 실패**: 아무것도 배포되지 않는다. 로그의 `GATE:` 요약에서 실패한 단계를 확인한다. `bench` 단계는 절대 시간 기준이라 CI 러너가 느리면 실패할 수 있다. 이 경우 그냥 다시 실행해 본다.
+- **gate 실패**: 아무것도 배포되지 않는다. 로그의 `GATE:` 요약에서 실패한 단계를 확인한다. `bench` 단계는 절대 시간 기준이지만 15번 중 가장 빠른 값으로 판정하므로, 러너가 잠시 바빠서는 거의 실패하지 않는다. 한 번 다시 실행해 보고, 또 실패하면 배포를 멈추고 느려진 원인을 찾는다.
 - **`npm publish`가 E401/E403/E404로 실패**: 그 패키지의 Trusted Publisher 설정을 다시 확인한다(`npm trust list <패키지>`). 저장소, workflow 파일 이름(`release.yml`), environment(`npm`)가 정확히 같아야 한다.
 - **배포는 됐는데 태그 push가 실패**: 다음 실행에서는 그 버전을 건너뛰므로 태그가 자동으로 생기지 않는다. 배포한 커밋에서 손으로 만든다: `git tag -a "<name>@<version>" -m "<name>@<version>" <commit>` 다음 `git push origin "<name>@<version>"`.
