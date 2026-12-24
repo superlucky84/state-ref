@@ -1,15 +1,16 @@
 # state-ref
 
-> Universal state management library that can be easily integrated into UI libraries
+> State for apps that edit server data: a refetch never overwrites what the user is typing
 
 ![sref](https://github.com/user-attachments/assets/93e54d8f-1326-482c-b2f6-e9822386425b)
 
-**📚 [Documentation](https://superlucky84.github.io/state-ref/#/)** · [Quick Start](https://superlucky84.github.io/state-ref/#/guide/quick-start) · [한국어](https://superlucky84.github.io/state-ref/#/ko)
+**📚 [Documentation](https://superlucky84.github.io/state-ref/#/)** · [Before / after demo](https://superlucky84.github.io/state-ref/#/guide/safe-forms) · [Quick Start](https://superlucky84.github.io/state-ref/#/guide/quick-start) · [한국어](https://superlucky84.github.io/state-ref/#/ko)
 
-`state-ref` combines JavaScript proxies with the functional lens pattern so you can read and write deeply nested state directly, while the data itself stays immutable.
+`state-ref` is an immutable store you read and write by path. A query cache ([`@stateref/sync`](./packages/sync/README.md)) and edit drafts (`state-ref/draft`) work on the same refs, with React, Preact, Vue, Svelte, Solid, Lithent or no UI library at all.
 
 ## Why
 
+- **Forms that survive a refetch.** Edits live in a draft next to the server's value. A change to another field merges in, a change to the same field shows up as a conflict, and `changes()` lists only the edited fields, ready for a `PATCH`. [Try it](https://superlucky84.github.io/state-ref/#/guide/safe-forms).
 - **Write to a path, not through a reducer.** `ref.user.address.city.value = 'Busan'` is the whole update. No action types, no selectors, no spread chains.
 - **Immutable underneath.** Every write produces new objects along the path through a lens; nothing is mutated in place, so change detection by reference keeps working.
 - **You are woken by what you read.** A subscription collects the paths its callback actually touched on its first run, and only those paths wake it again.
@@ -20,6 +21,9 @@
 
 ```bash
 npm install state-ref
+
+# for server data, as in "Edit Server Data" below
+npm install @stateref/sync
 ```
 
 ## A Quick Look
@@ -43,6 +47,32 @@ ref.count.value += 1;      // the subscriber above runs
 ref.user.name.value = 'Min'; // it does not - nobody read that path
 ```
 
+## Edit Server Data
+
+```typescript
+import { createSyncClient } from '@stateref/sync';
+import { createDraft } from 'state-ref/draft';
+
+type Account = { name: string; phone: string };
+declare const readAccount: () => Promise<Account>;
+
+const client = createSyncClient();
+const account = client.query({ queryKey: ['account', 1], queryFn: readAccount });
+await account.load();
+
+// Inputs read and write the draft. Other screens keep showing the server's value.
+const draft = createDraft(account.ref);
+draft.ref.name.value = 'Min';
+
+// Someone else changed the phone: it arrives, and the typed name stays.
+await account.refetch();
+
+draft.status.conflicts.value; // above 0 if they changed the name too
+draft.changes(); // only the name, with its path and both values
+```
+
+Moving an existing app? The [adoption recipes](./skills/state-ref/examples/adoption-recipes.md) convert one form of a React, Vue or Svelte app and keep the query library you already use. The [form save recipe](https://superlucky84.github.io/state-ref/#/guide/sync-form) covers saving, and the [demo page](https://superlucky84.github.io/state-ref/#/guide/safe-forms) has a short version.
+
 ## Documentation
 
 Everything below lives on the [documentation site](https://superlucky84.github.io/state-ref/#/).
@@ -50,6 +80,7 @@ Everything below lives on the [documentation site](https://superlucky84.github.i
 ### Getting Started
 
 - [Introduction](https://superlucky84.github.io/state-ref/#/guide/introduction)
+- [Safe Forms (demo)](https://superlucky84.github.io/state-ref/#/guide/safe-forms)
 - [Quick Start](https://superlucky84.github.io/state-ref/#/guide/quick-start)
 - [AI Agent Skills](https://superlucky84.github.io/state-ref/#/ai-agent-skills)
 - [AI Agent Role Add-on](https://superlucky84.github.io/state-ref/#/ai-agent-addon)

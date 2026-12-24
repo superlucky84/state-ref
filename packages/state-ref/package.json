@@ -7,7 +7,7 @@
     "access": "public",
     "registry": "https://registry.npmjs.org"
   },
-  "description": "Universal state management library that can be easily integrated into UI libraries",
+  "description": "State for apps that edit server data: a refetch never overwrites what the user is typing",
   "packageManager": "pnpm@7.6.0",
   "main": "./dist/state-ref.cjs",
   "module": "./dist/state-ref.mjs",

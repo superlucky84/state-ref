@@ -1,10 +1,10 @@
 # state-ref
 
-> Universal state management library that can be easily integrated into UI libraries
+> State for apps that edit server data: a refetch never overwrites what the user is typing
 
 ![sref](https://github.com/user-attachments/assets/93e54d8f-1326-482c-b2f6-e9822386425b)
 
-`StateRef` is a state management library focused on data immutability.
+`StateRef` is an immutable store you read and write by path. A query cache ([`@stateref/sync`](https://www.npmjs.com/package/@stateref/sync)) and edit drafts (`state-ref/draft`) work on the same refs, so a form can edit server data while that data keeps changing. [Try the before / after demo](https://superlucky84.github.io/state-ref/#/guide/safe-forms).
 
 It combines proxies and the functional programming lens pattern to efficiently and safely access and modify deeply structured data.
 
