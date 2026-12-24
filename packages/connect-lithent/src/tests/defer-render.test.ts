@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as lithent from 'lithent';
-import { createStore } from 'state-ref';
+import { combineWatch, createStore } from 'state-ref';
 import { connectLithent } from '@/index';
 
 /**
@@ -77,5 +77,37 @@ describe.skipIf(!concurrent)('deferRender with state-ref writes', () => {
 
     await core.whenIdle!();
     expect(host.textContent, 'drawn by the low lane').toBe('1');
+  });
+
+  it('connectLithent: a combineWatch follows every store without a warning', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    stops.push(() => warn.mockRestore());
+    const left = createStore({ n: 0 });
+    const right = createStore(0);
+    const pair = combineWatch([left, right] as const);
+    const nested = combineWatch([pair, right] as const);
+    const View = mount(() => {
+      const pairRef = connectLithent(pair);
+      const nestedRef = connectLithent(nested);
+      return () => {
+        const [a, b] = pairRef();
+        const [inner] = nestedRef();
+        return h('i', {}, `${a.n.value} ${b.value} ${inner[0].n.value}`);
+      };
+    });
+    const host = draw(h(View, {}));
+    await drainMicrotasks();
+    await core.whenIdle!();
+    expect(host.textContent).toBe('0 0 0');
+
+    core.deferRender!(() => {
+      left().n.value = 1;
+      right().value = 2;
+    });
+    await drainMicrotasks();
+    expect(host.textContent, 'not drawn by the sync lane').toBe('0 0 0');
+    await core.whenIdle!();
+    expect(host.textContent, 'drawn by the low lane').toBe('1 2 1');
+    expect(warn).not.toHaveBeenCalled();
   });
 });
